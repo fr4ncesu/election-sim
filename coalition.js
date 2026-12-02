@@ -19,6 +19,7 @@
   const GROUPS = [['capital', 'Capital'], ['labor', 'Labor'], ['state', 'The state'], ['other', 'Outside the coalition’s three camps']];
   const BLOC_ORDER = ['WS', 'CATH', 'LAB', 'FARM', 'PROT', 'BLKN', 'BLKS', 'JEW', 'PROF', 'LAT', 'EXL'];
 
+  const up = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   const lastElection = (R, y) => Object.keys(R.nights).map(Number).filter((e) => e <= y).sort((a, b) => b - a)[0];
   const lastConv = (R, y, p) => R.requests.filter((r) => r.kind === 'convention' && r.conv && r.conv.party === p && r.year <= y).slice(-1)[0];
 
@@ -41,13 +42,19 @@
     const elections = Object.keys(R.nights).map(Number).filter((x) => x <= y).sort((a, b) => a - b).slice(-12);
     const est = v.estimate.blocs || {};
     const keys = BLOC_ORDER.filter((b) => est[b]).concat(Object.keys(est).filter((b) => !BLOC_ORDER.includes(b)));
+    const minds = ((R.years[String(y)] || {}).x73 || {}).minds || {};   // v1.73 (PrimPlay 53): live play's reading of each bloc
     const rows = keys.map((b) => {
+      const mi = minds[b];
       const series = elections.map((x) => { const w = S.view(R, (R.years[String(x)] || {}).vi); return w && w.estimate.blocs[b] ? w.estimate.blocs[b] : null; });
       return h('li', { class: 's-bloc' },
         h('div', { class: 'nm' }, h('b', {}, CW.nm('blocs', b)), h('span', { class: 'cw-note' }, size[b] !== undefined ? `${size[b] < 1 ? size[b].toFixed(1) : Math.round(size[b])}% of adults` : '')),
         h('div', { class: 'ln' }, CW.leanBar(est[b])),
         h('div', { class: 'tn' }, h('span', { class: 'cw-label' }, 'Turnout '), h('span', { class: 'cw-data' }, turn && turn[b] !== undefined ? Math.round(100 * turn[b]) + '%' : '–')),
-        elections.length > 1 ? h('div', { class: 'sp' }, CW.sparkline({ label: `Past ${elections.length} elections`, years: elections, values: series, unit: '', dp: 0, lo: 0, hi: 100 })) : null);
+        elections.length > 1 ? h('div', { class: 'sp' }, CW.sparkline({ label: `Past ${elections.length} elections`, years: elections, values: series, unit: '', dp: 0, lo: 0, hi: 100 })) : null,
+        mi ? h('p', { class: 'cw-note s-mind', 'data-mind': b, style: 'grid-column:1/-1;margin:2px 0 0' },
+          (mi.issues || []).length ? `On their minds: ${mi.issues.join(', ')}.` : 'No issue stands out for them.',
+          (mi.mood || []).length ? ` Mood: ${mi.mood.join('; ')}.` : ' Mood: no strong grievance.',
+          mi.trust ? ` On ${mi.issues[0]} they trust ${mi.trust} more.` : '') : null);
     });
     return h('section', { class: 's-sec', 'aria-label': 'The voters' },
       h('div', { class: 'cw-between' }, h('h2', { class: 'cw-h2' }, `The voters: ${keys.length} blocs`), h('span', { class: 'cw-chip' }, e ? `Turnout as counted in ${e}` : 'No election yet')),
@@ -60,13 +67,25 @@
     const rd = (R.years[String(y)] || {}).rd || {};
     const kinds = KIND();
     const byG = {};
+    const x = (R.years[String(y)] || {}).x73 || {}, x0 = (R.years[String(y - 1)] || {}).x73 || {};   // v1.73 (PrimPlay 40, 46 a)
     for (const [a, [tier, w, c, stance]] of Object.entries(rd.actors || {})) {
       const g = (kinds[a] || {}).kind;
       const k = ['capital', 'labor', 'state'].includes(g) ? g : 'other';
-      (byG[k] = byG[k] || []).push(CW.fractionRow({ name: CW.nm('fractions', a), kind: g, tier, stance, w, c }));
+      const row = CW.fractionRow({ name: CW.nm('fractions', a), kind: g, tier, stance, w, c });
+      const t = (x.tiers || {})[a];
+      if (t) row.appendChild(h('div', { class: 'cw-note', 'data-tier': a, style: 'margin:2px 0 4px' }, t.rule ? h('p', { style: 'margin:0' }, t.rule + (t.close ? ` How close: ${t.close}.` : '')) : null,
+        h('p', { style: 'margin:2px 0 0' }, t.reads)));
+      (byG[k] = byG[k] || []).push(row);
     }
+    const sides = Object.entries(x.fr || {});
+    const sidesBox = sides.length ? h('div', { class: 'cw-box', 'data-sides': '', style: 'margin:8px 0' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Where the four sides stand with the President'),
+      h('ul', { class: 'cw-p', style: 'margin:4px 0 0;padding-left:1.1em;font-size:14px' }, sides.map(([f, v]) => {
+        const v0 = (x0.fr || {})[f];
+        const trend = !v0 ? '' : v0.rung !== v.rung ? ` (a year ago it ${CW.word('rungs', v0.rung)})` : v0.margin !== null && v.margin !== null && v0.margin !== undefined ? (v.margin < v0.margin - .01 ? ', closer than a year ago' : v.margin > v0.margin + .01 ? ', calmer than a year ago' : '') : '';
+        return h('li', { 'data-side': f }, h('b', {}, v.side + ': '), `${v.does}. ${up(v.band)}${v.next_does ? `; next, it ${v.next_does}` : ''}${trend}.`);
+      }))) : null;
     return h('section', { class: 's-sec', 'aria-label': 'The fractions' },
-      h('h2', { class: 'cw-h2' }, 'The fractions'),
+      h('h2', { class: 'cw-h2' }, 'The fractions'), sidesBox,
       h('p', { class: 'cw-note', style: 'margin:2px 0 6px' }, 'The light bar is weight; the dark bar is what counts after the tier. Blue is labor, ochre capital, ink the state. A fraction with no stance shown has not yet taken a side on this President.'),
       GROUPS.filter(([k]) => byG[k]).map(([k, t]) => [h('p', { class: 'cw-label', style: 'margin:10px 0 0' }, t), h('ul', { class: 'cw-fracs' }, byG[k])]));
   }

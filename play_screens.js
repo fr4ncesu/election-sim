@@ -70,7 +70,7 @@
         h('p', { class: 'cw-p' }, `Set your ${famName} until the next inauguration. Your staff applies it to every decision of its kind and asks you again only if conditions change past a point you set.`),
         reask ? h('div', { class: 'changed cw-dbl' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Conditions have changed since you set this order'),
           ch || (x.changed && x.changed.note ? h('p', { class: 'cw-p', style: 'margin:4px 0 0' }, CW.sentence(CW.clean(x.changed.note))) : null)) : null,
-        h('div', { class: 's-card' },
+        h('div', { class: 's-card', 'data-stance-card': '' },
           h('section', { class: 'memo' }, radios('st-' + r.i, Object.assign(x.rows.map((w) => w.kind === 'stance'
             ? { label: w.label, small: `Now: ${w.now}. Over the term: ${period(w.meaning)}` }
             : w.kind === 'once' ? { label: 'This time only', small: `${w.now}; no standing order` }
@@ -79,6 +79,8 @@
             h('div', {}, h('p', { class: 'cw-label', style: 'margin:0;font-style:normal' }, `Advisors’ notes · ${row.now || row.label || ''}`),
               pro.text ? CW.note('For', pro) : null, con.text ? CW.note('Against', con) : null)) : null)),
         live ? foot('Answering sets the order until the next inauguration.', btn('Confirm', () => S.live.answer(sel))) : null);
+      const card = root.querySelector('[data-stance-card]');   // v1.73 (PrimPlay 29 d, 37, 39 a): the game page's lines
+      if (CW.stanceHook && card) { try { CW.stanceHook(r, x, sel, card.querySelector('.memo'), card.querySelector('.side')); } catch (e) { console.error(e); } }
     };
     draw();
     return root;
@@ -93,7 +95,9 @@
       h('p', { class: 'cw-label', style: 'margin:0' }, 'Your part in this convention'),
       h('p', { class: 'cw-p', style: 'margin:4px 0 0' }, 'Play it: draft an outsider if you want one, pick your candidate, plan the primaries where the party holds them, and make your moves before and during the roll call. Or leave it to the party’s brokers and see who they choose.'),
       foot('', btn('Leave it to the brokers', () => S.live.answer(null), true), btn('Play this convention', () => S.live.answer('play'))));
-    doc.appendChild(box);
+    /* v1.72 (PrimPlay 13): the choice sits directly under the headline, above the board, so it is in view on arrival */
+    const h1 = doc.querySelector('h1');
+    if (h1 && h1.parentNode === doc) doc.insertBefore(box, h1.nextSibling); else doc.insertBefore(box, doc.children[1] || null);
     return doc;
   };
 
@@ -307,11 +311,14 @@
   S.screens.vpstep = (R, y, r) => {
     const pl = r.pl || {}, opts = pl.options || r.options || [];
     const root = h('article', { class: 'cw cw-doc', 'data-screen': 'vpstep', 'aria-label': r.title });
-    const vet = (pl.ctx || {}).step === 'vet';
-    S.fill(root, mast(R, y, r), h('p', { class: 'cw-label', style: 'margin:0' }, 'Running mate'),
-      h('h1', { class: 'cw-h1' }, vet ? 'Vet your running mate first?' : 'Vetting found a problem. Choose someone else?'),
-      h('p', { class: 'cw-p' }, vet ? 'Vetting looks into the figure’s past before the convention names them; it can find something the public record does not show.' : 'The problem may come out during the campaign. The next figure on the shortlist is ready.'),
-      S.isLive(r) ? foot('', opts.map((o, i) => btn(o.label, () => S.live.answer(o.key), i > 0))) : null);
+    const step = (pl.ctx || {}).step, vet = step === 'vet', found = step === 'found';
+    /* v1.72 (PrimPlay 28): the game page always vets; a found problem is a result paper with the choice: keep this
+       running mate, or choose someone else (the shortlist opens on the next paper: you pick, not the next name) */
+    S.fill(root, mast(R, y, r), h('div', { class: 'cw-between' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Running mate'), found ? h('span', { class: 'cw-stamp' }, 'PROBLEM FOUND') : null),
+      h('h1', { class: 'cw-h1' }, vet ? 'Vet your running mate first?' : found ? (CW.clean(r.title) || r.title) : 'Vetting found a problem. Choose someone else?'),
+      S.isLive(r) ? foot('', opts.map((o, i) => btn(o.label, () => S.live.answer(o.key), i > 0))) : null,
+      h('p', { class: 'cw-p' }, vet ? 'Vetting looks into the figure’s past before the convention names them; it can find something the public record does not show.'
+        : 'Something in this figure’s past could come out during the campaign, and if it does the ticket pays for it. Keep this running mate, or choose someone else: the shortlist opens next and you pick.'));
     return root;
   };
 

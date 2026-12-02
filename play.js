@@ -23,6 +23,13 @@
   const PRESETS = [['historical', 'Historical'], ['labor', 'Labor'], ['truman_left', 'Truman left'], ['byrnes', 'Byrnes'],
     ['open', 'Open'], ['accommodation', 'Accommodation'], ['fortress', 'Fortress'], ['rollback', 'Rollback']];
   const HOW = [['resigns', 'Resigns'], ['incapacitated', 'Incapacitated by a health crisis'], ['dies', 'Dies in office']];
+  /* v1.72 (PrimPlay 10): the chance dial's three named steps over the same contingency values (a save made with an
+     in-between value shows the nearest step with its value: P.chanceStep) */
+  const CHANCE = [[0.5, 'Steadier', 'conditions decide more; histories stay closer to their start'],
+    [1, 'As tuned', 'the default: what the game’s checks assume'],
+    [1.5, 'Wilder', 'more and bigger surprises; histories drift further']];
+  P.chanceStep = (c) => { const k = CHANCE.reduce((b, x) => Math.abs(x[0] - c) < Math.abs(b[0] - c) ? x : b); return k[0] === c ? k[1] : `${k[1]} (${c})`; };
+  const NAMES_ON = 'On: you name each nominee', NAMES_OFF = 'Off: names drawn at random';
 
   /* ------------------------------------------------------------------ the status line and the dispatch strip */
   const say = (t) => { $('p-status').textContent = t; };
@@ -64,10 +71,18 @@
     S.live = { i: req.i === undefined ? -1 : req.i, answer, sign: (sel) => answer(signValue(req, sel)) };
     dispatches(req.tells);
     say(`${req.year || ''} · question ${req.n + 1}`);
+    P.mq = (req.milestones || []).slice();   // v1.72 (PrimPlay 15, 19): the stops before this question, in order
     paintBar();
     if (P.onrequest) P.onrequest(req);
     showCurrent();
   }
+  /* v1.72: a milestone's paper first, each with Continue; the question opens only after the last */
+  function showMilestone(done) {
+    const m = P.mq[0], R = DATA.runs.live;
+    say(`${m.year || ''} · ${CW.Milestones.label(m)}${P.mq.length > 1 ? ` (${P.mq.length - 1} more before your question)` : ''}`);
+    CW.Milestones.show(m, R, () => { P.mq.shift(); if (P.mq.length) showMilestone(done); else { CW.Milestones.clear(); done(); } }, P.summary);
+  }
+  P.milestones = () => (P.mq || []).slice();
   function signValue(req, sel) {
     if (req.kind === 'reform' || req.kind === 'pregame') return (req.options[sel] || req.options[0]).key;
     return sel;
@@ -75,6 +90,8 @@
   function showCurrent() {
     const req = P.req, R = DATA.runs.live;
     if (!req) return;
+    if (P.mq && P.mq.length && R) { showMilestone(showCurrent); return; }
+    CW.Milestones.clear();
     if (!R || req.i === undefined) { pregamePaper(req); return; }
     const r = R.requests[req.i];
     S.show({ run: 'live', y: r.year, s: S.screenFor(r), i: req.i });
@@ -96,10 +113,15 @@
     if (s.screen) DATA.runs.live = s.screen;
     P.summary = s;
     dispatches([]);
-    say(`The game is over: ${s.win.length} elections, the order in 1992: ${s.order92}.`);
     paintBar();
     const R = DATA.runs.live;
-    if (R) { const ys = S.years('live'); S.show({ run: 'live', y: ys[ys.length - 1], s: 'memory', i: null }); }
+    const toMemory = () => {
+      CW.Milestones.clear();
+      say(`The game is over: ${s.win.length} elections, the order in 1992: ${s.order92}.`);
+      if (R) { const ys = S.years('live'); S.show({ run: 'live', y: ys[ys.length - 1], s: 'memory', i: null }); }
+    };
+    P.mq = (s.milestones || []).slice();   // v1.72 (PrimPlay 15 e): the last stops, then the game's end
+    if (R && P.mq.length) showMilestone(toMemory); else toMemory();
   }
 
   /* ------------------------------------------------------------------ the pre-game question (asked before the run exists) */
@@ -160,19 +182,23 @@
     const lab = (t, el) => h('label', { style: 'display:grid;gap:4px;margin:10px 0' }, h('span', { class: 'cw-label' }, t), el);
     const inputStyle = 'min-height:44px;font:inherit;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:4px 8px;max-width:100%';
     const choice = (name, items, cur, set) => h('fieldset', { class: 'cw-ledger' }, h('legend', { class: 'cw-label' }, items.legend),
-      items.map(([v, t, small]) => h('label', { class: 'cw-opt' }, h('input', { type: 'radio', name, checked: v === cur, onchange: () => set(v) }), h('span', { class: 'lab' }, h('b', {}, t), small ? h('small', {}, small) : null))));
-    const dial = h('output', {}, 'as the period ran');
+      items.map(([v, t, small]) => h('label', { class: 'cw-opt' + (v === cur ? ' sel' : ''), 'data-value': String(v) }, h('input', { type: 'radio', name, value: String(v), checked: v === cur, onchange: (e) => {
+        set(v);   /* v1.72 (PrimPlay 11): the checked option is marked, and stays marked when focus moves */
+        for (const l of e.target.closest('fieldset').querySelectorAll('.cw-opt')) l.classList.toggle('sel', l.querySelector('input').checked);
+      } }), h('span', { class: 'lab' }, h('b', {}, t), small ? h('small', {}, small) : null))));
+    const namesState = h('small', { 'data-state': 'names' }, NAMES_OFF);
     const doc = h('article', { class: 'cw cw-doc', 'data-screen': 'start', 'aria-label': 'A new game' },
       h('p', { class: 'cw-label', style: 'margin:0' }, 'Cold War elections, 1948 to 1992'),
       h('h1', { class: 'cw-h1' }, 'A new game'),
       h('p', { class: 'cw-p' }, 'You are a kingmaker, not a candidate: you answer the President’s questions, back candidates at conventions and set standing orders. Every candidate is fictional. The game runs from 1948 to 1992.'),
       lab('Where the game starts', h('select', { style: inputStyle, onchange: (e) => { f.preset = e.target.value; } }, PRESETS.map(([v, t]) => h('option', { value: v }, t)))),
       lab('Game number (the same number plays the same game)', h('input', { type: 'number', min: 1, value: f.seed, style: inputStyle, oninput: (e) => { f.seed = Math.max(1, +e.target.value || 1); } })),
-      lab('Chance: how much luck moves events', h('span', { class: 'cw-row', style: 'align-items:center;gap:10px' },
-        h('input', { type: 'range', min: .5, max: 1.5, step: .25, value: 1, 'aria-label': 'Chance', oninput: (e) => { f.contingency = +e.target.value; dial.textContent = f.contingency < 1 ? 'less than the period' : f.contingency > 1 ? 'more than the period' : 'as the period ran'; } }), dial)),
+      choice('p-chance', Object.assign(CHANCE.map(([v, t, small]) => [v, t, small]), { legend: 'Chance: how much luck moves events' }), f.contingency, (v) => { f.contingency = v; }),
       choice('p-follow', Object.assign([['D', 'Follow the Democrats', 'their conventions, running mates and party reform come to you'], ['R', 'Follow the Republicans', 'theirs come to you'],
         ['both', 'Follow both parties', 'about twice the nominating papers']], { legend: 'Follow one party' }), f.follow, (v) => { f.follow = v; }),
-      h('label', { class: 'cw-opt' }, h('input', { type: 'checkbox', onchange: (e) => { f.names = e.target.checked; } }), h('span', { class: 'lab' }, h('b', {}, 'Name the nominees'), h('small', {}, 'the desk asks you for each name; otherwise names are drawn at random'))),
+      h('fieldset', { class: 'cw-ledger' }, h('legend', { class: 'cw-label' }, 'Names'),
+        h('label', { class: 'cw-opt cw-switch' }, h('input', { type: 'checkbox', role: 'switch', 'aria-checked': 'false', onchange: (e) => { f.names = e.target.checked; e.target.setAttribute('aria-checked', String(f.names)); namesState.textContent = f.names ? NAMES_ON : NAMES_OFF; } }),
+          h('span', { class: 'lab' }, h('b', {}, 'Name the nominees'), namesState))),
       choice('p-view', Object.assign([['period', 'The period’s view', 'polls and estimates with their error, insiders’ judgments as words'], ['exact', 'Exact numbers (sandbox)', 'every estimate at its true value']], { legend: 'What you see' }), f.view, (v) => { f.view = v; }),
       foot('', h('button', { type: 'button', class: 'cw-btn', 'data-needs': 'engine', disabled: !P.info, onclick: () => begin({ preset: f.preset, seed: f.seed, contingency: f.contingency, settings: { follow: f.follow, names: f.names, view: f.view } }) }, 'Start the game')),
       h('details', { style: 'margin-top:14px' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:10px 0' }, 'Load a saved game'),

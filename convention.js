@@ -188,7 +188,10 @@
           h('button', { type: 'button', class: 'cw-btn ghost', disabled: st.show >= steps, onclick: () => { st.show = steps; draw(); } }, 'Skip to the nominee'),
           h('button', { type: 'button', class: 'cw-btn ghost', disabled: st.show === 0, onclick: () => { st.show = 0; draw(); } }, 'Start again'),
           h('span', { class: 'cw-note' }, season ? 'The season replays one window at a time.' : 'The roll call replays one ballot at a time.')),
-        h('div', { class: 's-boxes' }, pending ? null : beforeBox(), dossierBox(), mapBox()),
+        /* v1.73 (PrimPlay 18): on the game page the long parts of the board fold into a section the player opens */
+        S.review ? h('div', { class: 's-boxes' }, pending ? null : beforeBox(), dossierBox(), mapBox())
+          : [pending ? null : h('div', { class: 's-boxes' }, beforeBox()),
+            h('details', { class: 's-fold', 'data-fold': 'board' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:10px 0' }, 'The candidate’s dossier and the delegations'), h('div', { class: 's-boxes' }, dossierBox(), mapBox()))],
         (cv.events || []).filter((e) => e.kind === 'southern_delegates_walk_out').map((e) => h('p', { class: 'cw-note', style: 'margin:10px 0 0' }, CW.clean(e.text))));
     }
     root._steps = steps;

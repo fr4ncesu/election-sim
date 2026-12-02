@@ -28,7 +28,19 @@
   S.view = (R, j) => (j === null || j === undefined ? null : R.views[j]);
   /* the masthead's President: the one sitting when the paper was asked (the recorder reads it), else the year's */
   S.ctxOf = (R, y, r) => { const c = Object.assign({}, S.ctx(R, y)); if (r && r.sit) Object.assign(c, { president: r.sit, term: r.sit.term }); return c; };
-  S.mast = (R, y, tab, r) => { const c = S.ctxOf(R, y, r); return CW.masthead({ year: y, president: c.president, term: c.term, tab: tab || 'Situation' }); };
+  S.mast = (R, y, tab, r) => {
+    const c = S.ctxOf(R, y, r);
+    let pres = c.president, term = c.term, elect = null;
+    /* v1.72 (PrimPlay 15, 37's note): in a live game, from the election night until the inauguration the masthead keeps
+       the sitting President and names the President-elect (the engine seats the winner at the count) */
+    const n = R.id === 'live' && (R.nights || {})[String(y)];
+    if (n && n.result) {
+      const w = String(n.result[n.result.winner] || '').replace(/\s*\(.*$/, '');
+      const first = (R.requests.find((q) => q.year === y && q.sitting) || {}).sitting;
+      if (first && w && w !== first.name) { elect = w; if (pres && pres.name === w) { pres = first; term = first.term || term; } }
+    }
+    return CW.masthead({ year: y, president: pres, term, elect, tab: tab || 'Situation' });
+  };
 
   /* P-4b: the old-line Republicans (Insurgency_Mirror_Probe option 3; R2 decisions, mirror 6), a display label only: in a
      year the Republicans lead on civil rights, the South's Republican House members show as old-line Republicans. The
@@ -242,9 +254,12 @@
   S.screens.desk = (R, y) => {
     const yr = R.years[String(y)], v = S.view(R, yr.vi), pv = S.view(R, (R.years[String(y - 1)] || {}).vi);
     const items = S.items(state.run, y).filter((x) => x.s !== 'congress');
+    const paper = R.id === 'live' && window.CWPlay && (CWPlay.papers || {})[y] && CW.Milestones && CW.Milestones.PAPERS.paper;   // v1.73 (PrimPlay 17, 18)
     return h('article', { class: 'cw cw-doc', 'data-screen': 'desk', 'aria-label': `The desk, ${y}` },
       S.mast(R, y, 'Situation'),
-      h('p', { class: 'cw-label', style: 'margin:0' }, `The situation at the end of ${y}`),
+      paper ? h('details', { open: true, 'data-paper-front': '' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:6px 0' }, `The morning paper, ${y}`),
+        Array.from(CW.Milestones.PAPERS.paper(R, CWPlay.papers[y]).children).slice(1)) : null,
+      h('p', { class: 'cw-label', style: 'margin:0' }, yr.asof ? `The situation so far in ${y} (the latest reading; the change is since the end of ${y - 1})` : `The situation at the end of ${y}`),
       v ? CW.gaugesFrom(v, pv) : null,
       h('h2', { class: 'cw-h2', style: 'margin-top:14px' }, items.length ? `${items.length} paper${items.length > 1 ? 's' : ''} came to the desk this year` : 'Nothing came to the desk this year'),
       h('p', { class: 'cw-note' }, 'Open one from the papers beside the desk, or pick another year above.'));
@@ -277,6 +292,7 @@
     }
     CW.closeSlip();
     root.replaceChildren(h('div', { class: 's-desk' }, h('div', { class: 's-main' }, doc), tray(R, state.y)));
+    if (S.decorate) { try { S.decorate(root.firstChild, R, state); } catch (e) { console.error(e); } }   // v1.73 (PrimPlay 18): the game page's rails
     glossNow();
     document.title = `${state.y} · ${S.runLabel(state.run)} · Elections Sim screens`;
   }
@@ -322,7 +338,8 @@
   /* the width switch: the review panel (700 px), narrow (480 px), wide (the tray as a column) */
   const setW = (w) => { document.body.dataset.w = w; for (const b of document.querySelectorAll('[data-setw]')) b.setAttribute('aria-pressed', String(b.dataset.setw === w)); try { localStorage.setItem('cw-sw', w); } catch (e) { /* none */ } };
   for (const b of document.querySelectorAll('[data-setw]')) b.addEventListener('click', () => setW(b.dataset.setw));
-  let w0 = '700'; try { w0 = localStorage.getItem('cw-sw') || '700'; } catch (e) { /* none */ }
+  /* v1.73 (PrimPlay 18): on the game page Wide is the default on a computer (a window 1,100 px or wider) */
+  let w0 = !S.review && window.innerWidth >= 1100 ? 'wide' : '700'; try { w0 = localStorage.getItem('cw-sw') || w0; } catch (e) { /* none */ }
   setW(new URLSearchParams(location.search).get('w') || w0);
 
   window.addEventListener('hashchange', draw);

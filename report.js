@@ -111,10 +111,70 @@
       h('section', { class: 's-sec', 'aria-label': 'What the term did' },
         h('h2', { class: 'cw-h2' }, 'The record, by field'),
         order.length ? h('div', { class: 's-cats' }, order.map((c) => {
-          const xs = byC[c].slice().sort((a, b) => b[3] - a[3] || a[0] - b[0]).map((e) => [e[0], S.plainVoc(e[4])]).filter(([, x]) => x).slice(0, 3);
-          return h('div', { class: 'cw-box' }, h('div', { class: 'cw-between' }, h('p', { class: 'cw-label', style: 'margin:0' }, cats[c] || c), h('span', { class: 'cw-chip' }, String(byC[c].length))),
-            h('ul', { class: 's-camp' }, xs.map(([yy, x]) => h('li', {}, h('span', { class: 'cw-data' }, yy + ' '), CW.sentence(x)))));
+          /* v1.72 (PrimPlay 23): every event of the field, newest first; three shown and "Show all N" for the rest, so the
+             chip's count and the list agree (it kept the three oldest of the top impact before) */
+          /* the plain-vocabulary filter as before (a line naming a wing or a hidden word is not shown); the chip counts
+             the lines shown, so it and "Show all" agree */
+          const xs = byC[c].slice().sort((a, b) => b[0] - a[0] || b[3] - a[3]).map((e) => [e[0], S.plainVoc(e[4])]).filter(([, x]) => x);
+          const li = ([yy, x]) => h('li', {}, h('span', { class: 'cw-data' }, yy + ' '), CW.sentence(x));
+          if (!xs.length) return null;
+          return h('div', { class: 'cw-box', 'data-field': c, 'data-count': String(xs.length) }, h('div', { class: 'cw-between' }, h('p', { class: 'cw-label', style: 'margin:0' }, cats[c] || c), h('span', { class: 'cw-chip' }, String(xs.length))),
+            h('ul', { class: 's-camp' }, xs.slice(0, 3).map(li)),
+            xs.length > 3 ? h('details', {}, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:6px 0' }, `Show all ${xs.length}`),
+              h('ul', { class: 's-camp', 'data-all': '1' }, xs.slice(3).map(li))) : null);
         })) : h('p', { class: 'cw-note' }, 'A quiet term: nothing in the record.')),
+      yourDecisions(R, from, to),
+      congressTerm(R, from, to), (R.cbills || []).length ? cbillsTerm(R, from, to) : null,
       h('p', { class: 's-push' }, h('button', { type: 'button', class: 'cw-btn ghost', onclick: () => S.go({ y: to, s: 'memory', i: null }) }, 'See the term on the Memory ribbon')));
   };
+
+  /* v1.72 (PrimPlay 23): the player's answers this term, year by year, with the outcome where the record has one */
+  const ASKED = ['fork', 'ladder', 'roll', 'agenda', 'nuke', 'stance', 'reform', 'pregame'];
+  const ANS = (r) => {
+    if (!ASKED.includes(r.kind)) return null;
+    let t = null;
+    if (typeof r.answer === 'number' && r.options && r.options[r.answer]) t = r.options[r.answer].label;
+    else if (typeof r.answer === 'boolean' && r.options && r.options.length > 1) t = r.options[r.answer ? 0 : 1].label;
+    if (t && r.kind === 'stance') t = t.split(': now, ')[0].split('. Over the term:')[0];   /* the line's name, not its meaning */
+    return t === null ? null : (CW.spell ? CW.spell(t) : t);
+  };
+  function yourDecisions(R, from, to) {
+    const rows = R.requests.filter((r) => r.year >= from && r.year <= to && ANS(r) !== null);
+    const bills = (R.ev || []).filter((e) => e[0] >= from && e[0] <= to && (e[1] === 'bill_passed' || e[1] === 'bill_failed'));
+    const outcome = (r) => {
+      if (r.kind !== 'agenda') return null;
+      const b = bills.filter((e) => e[0] === r.year);
+      return b.length ? b.map((e) => S.plainVoc(e[4]) || '').filter((x) => x).join(' ') || null : null;
+    };
+    return h('section', { class: 's-sec', 'aria-label': 'Your decisions this term', 'data-section': 'decisions' },
+      h('h2', { class: 'cw-h2' }, 'Your decisions this term'),
+      rows.length ? h('ul', { class: 's-camp' }, rows.map((r) => {
+        const o = outcome(r);
+        return h('li', { 'data-req': String(r.i) }, h('span', { class: 'cw-data' }, r.year + ' '), `${CW.clean(r.title) || r.title}: ${CW.clean(ANS(r)) || ANS(r)}`, o ? ` → ${o}` : '');
+      })) : h('p', { class: 'cw-note' }, 'No question came to you this term.'));
+  }
+  /* v1.72 (PrimPlay 23): every bill that went to Congress this term, passed or failed and where it died */
+  function congressTerm(R, from, to) {
+    const bills = (R.ev || []).filter((e) => e[0] >= from && e[0] <= to && (e[1] === 'bill_passed' || e[1] === 'bill_failed'));
+    return h('section', { class: 's-sec', 'aria-label': 'Congress this term', 'data-section': 'bills' },
+      h('h2', { class: 'cw-h2' }, 'Congress this term'),
+      bills.length ? h('ul', { class: 's-camp' }, bills.map((e) => h('li', { 'data-bill': e[1] }, h('span', { class: 'cw-data' }, e[0] + ' '), h('span', { class: 'cw-chip', style: 'margin-right:6px' }, e[1] === 'bill_passed' ? 'passed' : 'failed'), CW.sentence(S.plainVoc(e[4]) || 'A bill went to Congress'))))
+        : h('p', { class: 'cw-note' }, 'No bill went to Congress this term.'),
+      null);
+  }
+  /* v1.73 (PrimPlay 24 (2)): a congress_bill record's key in plain words (the game page's veto papers use it too) */
+  const CB_NAMES = { mccarran: 'The internal security bill (registering Communist organizations)', warpowers: 'The War Powers bill',
+    hrcut: 'The human-rights aid cutoff', boland: 'The ban on aid to the rebels', voting_act: 'A stronger Voting Rights Act, passed by Congress',
+    restore_civ: 'The bill restoring the civil-rights law', restore_vra: 'The bill restoring the voting-rights law', restore_lab: 'The bill restoring the labor law',
+    restore_soc: 'The bill restoring the social wage', restore_fair: 'The bill restoring the fair-housing law', restore_env: 'The bill restoring the environmental law' };
+  S.billName = (k) => CB_NAMES[k] || (String(k || '').startsWith('restore_') ? 'A bill restoring a weakened law' : 'A bill Congress passed on its own');
+  /* v1.73 (PrimPlay 24 (2), 23): Congress's own bills against the President, beside the term's bills */
+  function cbillsTerm(R, from, to) {
+    return h('section', { class: 's-sec', 'data-section': 'cbills-sec' },
+      /* v1.73 (PrimPlay 24 (2), 23): Congress's own bills against the President (inst.congress_bill's display record) */
+      (R.cbills || []).filter((b) => b.year >= from && b.year <= to).length ? [h('p', { class: 'cw-label', style: 'margin:10px 0 2px' }, 'Congress’s bills against the President'),
+        h('ul', { class: 's-camp', 'data-section': 'cbills' }, (R.cbills || []).filter((b) => b.year >= from && b.year <= to).map((b) => h('li', { 'data-cbill': b.outcome },
+          h('span', { class: 'cw-data' }, b.year + ' '), h('span', { class: 'cw-chip', style: 'margin-right:6px' }, { signed: 'signed', vetoed: 'veto held', overridden: 'veto overridden', failed: 'failed' }[b.outcome] || b.outcome),
+          S.billName(b.key) + '.')))] : null);
+  }
 })();

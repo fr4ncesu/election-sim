@@ -125,11 +125,14 @@
         h('h1', { class: 'cw-h1', 'aria-live': 'polite' }, head),
         h('p', { class: 'cw-note', style: 'margin:0 0 4px' }, 'The headline is rewritten after each batch from the electoral count and the closest races.'),
         CW.tally({ title: 'Electoral votes', segments: segs, total, line: { value: r.need, label: `${r.need} to win` } }),
-        h('div', { class: 'cw-night-body' }, h('div', { class: 'mapcol' }, map), h('div', { class: 'sidecol' }, closing, wireBox)),
-        h('div', { class: 'cw-row', style: 'margin-top:16px' },
+        /* v1.73 (PrimPlay 16): the map at the full width, the buttons directly under it, the closing list and the wire
+           below as secondary boxes (a grid at Wide, stacked narrower) */
+        h('div', { class: 'cw-night-body' }, h('div', { class: 'mapcol' }, map),
+          h('div', { class: 'cw-row', style: 'margin-top:10px', 'data-night-buttons': '' },
           h('button', { type: 'button', class: 'cw-btn', disabled: k >= steps ? true : null, onclick: () => { k = Math.min(steps, k + 1); render(); root.querySelector('.cw-btn').focus(); } }, 'Next returns'),
           h('button', { type: 'button', class: 'cw-btn ghost', disabled: k >= steps ? true : null, onclick: () => { k = steps; render(); } }, 'Skip to the result'),
-          h('button', { type: 'button', class: 'cw-btn ghost', disabled: k === 0 ? true : null, onclick: () => { k = 0; render(); } }, 'Start the night again')));
+          h('button', { type: 'button', class: 'cw-btn ghost', disabled: k === 0 ? true : null, onclick: () => { k = 0; render(); } }, 'Start the night again')),
+          h('div', { class: 'sidecol' }, closing, wireBox)));
     };
     render();
     root._go = (n) => { k = Math.max(0, Math.min(steps, n)); render(); };

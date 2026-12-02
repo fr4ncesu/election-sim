@@ -40,6 +40,7 @@
         CW.hemicycle({ title: `House · ${hN} seats`, seats: fh, line: { value: Math.floor(hN / 2) + 1, label: `${Math.floor(hN / 2) + 1} for a majority` }, note: ctl }),
         CW.factionTally(`House by faction · ${hN} seats`, fh, { value: Math.floor(hN / 2) + 1, label: `${Math.floor(hN / 2) + 1} for a majority` }),
         fh.OldR ? h('p', { class: 'cw-note', style: 'margin:4px 0 0' }, S.OLD_NOTE) : null,
+        S.senateHemi ? S.senateHemi(R, y, { title: `Senate · ${sN} seats`, e: elected }) : null,   // v1.73 (PrimPlay 22): the game page's Senate half-circle
         CW.factionTally(`Senate by faction · ${sN} seats`, fs, { value: Math.floor(sN / 2) + 1, label: `majority ${Math.floor(sN / 2) + 1}` }),
         S.chamberMap(R, elected)];   /* v1.66 (Senate_Build_Brief 5): each state's delegation and its two senators */
     }
@@ -83,7 +84,7 @@
         h('div', { class: 'cw-between' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'This Congress · agenda'), h('span', { class: 'cw-stamp' }, verdict(gs))),
         h('h2', { class: 'cw-h2', style: 'margin:6px 0' }, sel.name),
         h('p', { class: 'cw-note' }, 'Every other year the desk takes the two eligible bills that best fit the President’s own positions. You choose which to push hardest; both go to a vote. A bill that fails can return if it is still eligible.'),
-        h('div', { class: 'cw-box' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Why these bills'),
+        h(S.review ? 'div' : 'details', { class: 'cw-box', 'data-fold': 'bills' }, h(S.review ? 'p' : 'summary', { class: 'cw-label', style: 'margin:0;cursor:pointer' }, 'Why these bills'),   // v1.73 (PrimPlay 18): folds on the game page
           h('ul', { class: 's-elig' }, A.eligible.map((b) => h('li', {}, h('b', {}, b.name), b.picked ? h('span', { class: 'cw-chip', style: 'margin-left:6px' }, 'on the agenda') : null,
             b.does ? [h('br'), h('span', {}, b.does)] : null,
             h('br'), h('span', { class: 'cw-note' }, CW.sentence(S.whyText(b.why)))))),

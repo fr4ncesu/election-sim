@@ -51,6 +51,22 @@
           'stroke-dasharray': k === 'OldR' ? '2 1.2' : null }));
       }
     }
+    /* v1.73 (PrimPlay 22): more lines than the middle one (the Senate's majority, cloture and two-thirds), each a radial
+       line at its share of the seats from the left end, labelled at the rim; and a name on each seat (o.tips, per
+       faction in seat order: the senator's state) */
+    for (const [j, ln] of (o.lines || []).entries()) {
+      const a = Math.PI * (1 - Math.min(1, Math.max(0, ln.frac)));
+      const r0 = L.r1 * .3, r2 = L.r1 + 6;
+      svg.appendChild(h('svg:line', { x1: (L.cx + r0 * Math.cos(a)).toFixed(1), y1: (L.cy - r0 * Math.sin(a)).toFixed(1), x2: (L.cx + r2 * Math.cos(a)).toFixed(1), y2: (L.cy - r2 * Math.sin(a)).toFixed(1),
+        stroke: '#1E2733', 'stroke-width': ln.bold ? 2.2 : 1.4, 'stroke-dasharray': ln.dash ? '5 3' : null, 'data-line': ln.key || String(j) }));
+      const tx = L.cx + (r2 + 4) * Math.cos(a), ty = L.cy - (r2 + 4) * Math.sin(a);
+      svg.appendChild(h('svg:text', { x: tx.toFixed(1), y: Math.max(11, ty).toFixed(1), 'text-anchor': Math.cos(a) > .2 ? 'start' : Math.cos(a) < -.2 ? 'end' : 'middle',
+        'font-family': 'Courier Prime, monospace', 'font-size': 11, fill: '#1E2733' }, ln.label));
+    }
+    if (o.tips) {
+      const byF = {};
+      for (const c of svg.querySelectorAll('circle')) { const f = c.getAttribute('data-f'); byF[f] = (byF[f] || 0); const st = (o.tips[f] || [])[byF[f]++]; c.appendChild(h('svg:title', {}, `${CW.nm('factions', f)}${st ? ', ' + st : ''}`)); }
+    }
     if (o.line) {
       svg.appendChild(h('svg:line', { x1: L.cx, y1: 22, x2: L.cx, y2: L.cy + 4, stroke: '#1E2733', 'stroke-width': 2 }));
       svg.appendChild(h('svg:text', { x: L.cx, y: 15, 'text-anchor': 'middle', 'font-family': 'Courier Prime, monospace', 'font-size': 13, fill: '#1E2733' }, o.line.label));

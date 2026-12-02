@@ -9,3 +9,59 @@
 .p-box button, .p-box a { min-height: 44px; }
 .s-top .grp[hidden] { display: none; }
 #screen input[type=range] { accent-color: var(--ink); min-height: 32px; width: 100%; }
+
+/* v1.72 (PrimPlay 15): the milestone bar above each stop: what it is, and Continue, always in view */
+.p-mile { max-width: 700px; margin: 8px auto 0; box-sizing: border-box; position: sticky; top: 0; z-index: 5; background: var(--paper); border: 2px solid var(--ink); padding: 8px 12px; }
+body[data-w="wide"] .p-mile { max-width: none; }
+.p-mile .cw-btn { min-height: 44px; }
+/* v1.72 (PrimPlay 13): a live question's answer row stays in view on arrival, however long its paper (the convention's
+   choice also moved under its headline): the paper's answer row sticks to the bottom of the window */
+#screen .cw-foot:has(.cw-btn) { position: sticky; bottom: 0; z-index: 4; background: var(--paper); padding-top: 8px; padding-bottom: 8px; border-top: 1px solid var(--rule); }
+
+/* v1.73 (PrimPlay 18): the play layout. Wide (the default on a computer): the page fills the window; the left rail "On
+   the desk", the paper, the right rail "At a glance". Below 1,100 px at Wide the rails fold into two drawers in the play
+   bar; at 700 and 480 px the single column stays (the rails under the paper). */
+.p-drawers { display: none !important; }
+body.play[data-w="wide"] { --pw: none; }
+body.play[data-w="wide"] .s-desk { max-width: none; grid-template-columns: minmax(210px, 260px) minmax(0, 1fr) minmax(210px, 270px); }
+body.play[data-w="wide"] .s-desk > .s-tray { order: 1; position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+body.play[data-w="wide"] .s-desk > .s-main { order: 2; }
+body.play[data-w="wide"] .s-desk > .p-glance { order: 3; position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+body.play[data-w="wide"] .p-mile { max-width: none; }
+@media (max-width: 1099px) {
+  body.play[data-w="wide"] .p-drawers { display: flex !important; }
+  body.play[data-w="wide"] .s-desk { grid-template-columns: minmax(0, 1fr); }
+  body.play[data-w="wide"] .s-desk > .s-tray, body.play[data-w="wide"] .s-desk > .p-glance { display: none; }
+  body.play.drawer-desk[data-w="wide"] .s-desk > .s-tray, body.play.drawer-glance[data-w="wide"] .s-desk > .p-glance {
+    display: block; position: fixed; top: 12px; left: 12px; right: auto; width: min(340px, 90vw); max-height: calc(100vh - 24px); z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  body.play.drawer-glance[data-w="wide"] .s-desk > .p-glance { left: auto; right: 12px; }
+}
+.p-glist { list-style: none; margin: 6px 0 0; padding: 0; }
+.p-glist li { border-bottom: 1px solid var(--rule); }
+.p-glist li button { display: grid; grid-template-columns: 1fr; width: 100%; text-align: left; background: none; border: 0; padding: 6px 2px; min-height: 40px; cursor: pointer; color: var(--ink); font: inherit; }
+.p-glist li button:hover { background: var(--shade); }
+.p-glist .k { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.p-glist .w { font-size: 14px; }
+.s-tray li.now button { background: var(--shade); outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
+.p-nowline { margin: 8px 0 4px; }
+.cw-presbtn { background: none; border: 0; border-bottom: 1px dotted var(--ink); padding: 0; font: inherit; color: inherit; cursor: pointer; letter-spacing: inherit; text-transform: inherit; }
+.p-prescard { position: fixed; top: 80px; right: 24px; z-index: 30; width: min(420px, 92vw); box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+/* v1.73 (PrimPlay 16): the night stacked: the night first at full width, the campaign summary under it */
+.s-pair.s-night { grid-template-columns: minmax(0, 1fr) !important; }
+/* v1.73 (PrimPlay 17, 45, 20): the newspaper, the set pieces, the midterm */
+.p-paper .p-banner { font-size: 30px; line-height: 1.12; margin: 6px 0 4px; }
+.p-paper .p-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 22px; margin-top: 8px; }
+.p-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 6px; border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); padding: 6px 0; margin: 10px 0; }
+.p-strip div { font-size: 13px; } .p-strip b { display: block; font-family: var(--sans); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.p-clip { border-left: 3px solid var(--ink); padding: 2px 0 2px 10px; margin: 8px 0; }
+.p-clip .good, .p-clip .bad { font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--ink); padding: 0 4px; margin-left: 6px; }
+.p-clip .bad { border-style: dashed; }
+.p-sp h3 { font-family: var(--sans); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin: 16px 0 4px; border-top: 1px solid var(--ink); padding-top: 6px; }
+.p-fight { display: grid; gap: 8px; }
+.p-fight .step { opacity: 1; transition: opacity .3s; } .p-fight .step.wait { opacity: .25; }
+.p-why { border: 1px dashed var(--ink); padding: 8px 10px; margin: 0 0 10px; }
+.p-does { margin: 8px 0 0; font-size: 14px; }
+.p-does dt { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-top: 4px; }
+.p-does dd { margin: 0 0 2px; }
+.p-warn { font-size: 13px; margin: 4px 0 0; padding-left: 8px; border-left: 3px solid var(--stamp, #A23B2A); }
+.p-lean { font-size: 14px; margin: 6px 0 0; }

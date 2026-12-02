@@ -1,3 +1,10 @@
+The easiest way to play is online: the game's own web page (the address is on the project's page). This folder is for playing on your own computer.
+
 Unzip this folder anywhere on your computer.
-Double-click play.command (Mac; the first time, right-click it and choose Open) or play.bat (Windows): the game opens in your browser.
+Double-click play.command (Mac) or play.bat (Windows): the game opens in your browser.
 You need Python 3 (python.org) and an internet connection the first time (the game loads Python for the browser, about 13 MB, then keeps it).
+
+If your Mac says play.command "cannot be opened" or "is from an unidentified developer":
+  1. Right-click (or Control-click) play.command and choose Open, then Open again. Or:
+  2. Open System Settings, then Privacy & Security; scroll down to the note about play.command and click Open Anyway. Or:
+  3. Open Terminal, type cd and a space, drag this folder into the Terminal window, press Return, then type python3 serve.py and press Return.

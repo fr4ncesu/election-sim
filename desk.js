@@ -51,7 +51,7 @@
       h('input', { type: 'radio', name: 'vp-' + r.i, checked: i === sel, onchange: () => { sel = i; draw(); } }),
       h('span', { class: 'no' }, String(i + 1)),
       h('span', { class: 'lab' }, h('b', {}, x.name), h('small', {}, [CW.sentence(x.archetype || '').replace(/\.$/, ''), CW.nm('states', x.home)].filter(Boolean).join(' · ')),
-        x.balance.length ? h('small', {}, x.balance.join(' · ')) : null));
+        x.balance.length ? h('small', {}, x.balance.join(' · ')) : null, CW.vpStrip ? CW.vpStrip(r, x) : null));   // v1.73 (PrimPlay 29 a): the game page's reactions strip
     const root = h('article', { class: 'cw cw-doc', 'data-screen': 'vp', 'aria-label': r.title });
     const draw = () => {
       const f = list[sel] || list[0];

@@ -134,7 +134,10 @@
       h('nav', { 'aria-label': 'Screens' }, CW.TABS.map((t) => h('a', { href: '#' + t.toLowerCase(), 'aria-current': t === o.tab ? 'page' : null }, t))),
       h('div', { class: 'when' },
         h('p', { class: 'year' }, String(o.year)),
-        h('p', { class: 'cw-label', style: 'margin:4px 0 0' }, `President ${(p.name || '').split(' ').slice(-1)[0]}${party}${term}`)));
+        /* v1.73 (PrimPlay 18): on the game page the President's name is a button (CW.onPresident opens his card) */
+        h('p', { class: 'cw-label', style: 'margin:4px 0 0' }, CW.onPresident && p.name
+          ? h('button', { type: 'button', class: 'cw-presbtn', onclick: () => CW.onPresident(p, o) }, `President ${(p.name || '').split(' ').slice(-1)[0]}${party}`) : `President ${(p.name || '').split(' ').slice(-1)[0]}${party}`,
+          `${term}${o.elect ? ` · President-elect ${String(o.elect).split(' ').slice(-1)[0]}` : ''}`)));
   };
   CW.doc = (kids, extra) => h('div', { class: 'cw cw-doc' + (extra ? ' ' + extra : '') }, kids);
 })();

@@ -160,6 +160,7 @@
         h('button', { type: 'button', class: 'cw-btn', onclick: () => { stamp.style.visibility = 'visible'; stamp.classList.remove('thump'); void stamp.offsetWidth; stamp.classList.add('thump'); if (opt.onSign) opt.onSign(sel); } },
           `Sign the order: ${o.label}`)));
       memo.appendChild(foot);
+      if (CW.cardHook) { try { CW.cardHook(card, sel, memo, side); } catch (e) { console.error(e); } }   // v1.73 (PrimPlay 29 d, 37, 39 a, 40 c): the game page's lines
       root.appendChild(h('div', { class: 'cw-card' }, memo, side));
     }
     const lower = (s) => s ? s[0].toLowerCase() + s.slice(1) : s;
