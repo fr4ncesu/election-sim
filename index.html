@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Cold War elections, 1948 to 1992</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@500;600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="screens.css">
+<link rel="stylesheet" href="play.css">
+</head>
+<body data-w="700">
+<div class="s-top">
+  <h1>Cold War elections</h1>
+  <div class="grp" hidden><label for="s-run">Run</label><select id="s-run"></select></div>
+  <div class="grp"><button type="button" id="s-prev" aria-label="The year before">◀</button><label for="s-year">Year</label><select id="s-year"></select><button type="button" id="s-next" aria-label="The year after">▶</button></div>
+  <div class="grp" hidden><button type="button" id="s-review">Review sheet</button></div>
+  <div class="grp"><input type="checkbox" id="s-guide"><label for="s-guide">Guide</label><button type="button" id="s-glossary">Glossary</button></div>
+  <div class="grp" role="group" aria-label="Panel width"><button type="button" data-setw="700">700 px</button><button type="button" data-setw="480">480 px</button><button type="button" data-setw="wide">Wide</button></div>
+</div>
+<div class="s-top p-bar">
+  <div class="grp"><button type="button" id="p-back" class="p-main">Back to the question</button></div>
+  <div class="grp"><button type="button" id="p-save">Save</button><button type="button" id="p-new">New game</button></div>
+  <div class="grp"><button type="button" id="p-remove">Remove the President</button></div>
+  <div class="grp" role="group" aria-label="Text size"><span class="p-lab">Text</span><button type="button" data-size="normal">A</button><button type="button" data-size="large" style="font-size:1.15em">A</button><button type="button" data-size="larger" style="font-size:1.3em">A</button></div>
+  <p id="p-status" class="p-status" role="status" aria-live="polite"></p>
+  <p id="p-flag" class="p-flag" hidden></p>
+</div>
+<div id="p-note" class="cw cw-doc p-note" hidden></div>
+<div id="p-savebox" class="cw cw-doc p-box" hidden>
+  <p class="cw-label" style="margin:0">Your saved game</p>
+  <p class="cw-note">Keep this text or the file: loading it from a new game's panel brings you back to this question.</p>
+  <textarea id="p-saved" rows="4" readonly></textarea>
+  <p><a id="p-download" hidden>Download the saved game</a> <button type="button" id="p-saveclose">Close</button></p>
+</div>
+<div id="p-removebox" class="cw cw-doc p-box" role="dialog" aria-labelledby="p-removeh" hidden>
+  <p class="cw-label" style="margin:0">Outside the run’s own logic</p>
+  <h2 class="cw-h2" id="p-removeh">Remove the President</h2>
+  <p class="cw-p">The President leaves office at the turn of the year, once you have answered the question on the desk; the Vice President, or with none the Speaker, takes the oath. The chronicle marks it as your doing, so the run no longer reads as a clean test of its conditions.</p>
+  <fieldset class="cw-ledger"><legend class="cw-label">How the presidency ends</legend>
+    <label class="cw-opt"><input type="radio" name="p-how" value="resigns" checked><span class="lab"><b>Resigns</b></span></label>
+    <label class="cw-opt"><input type="radio" name="p-how" value="incapacitated"><span class="lab"><b>Incapacitated by a health crisis</b></span></label>
+    <label class="cw-opt"><input type="radio" name="p-how" value="dies"><span class="lab"><b>Dies in office</b></span></label>
+  </fieldset>
+  <p><button type="button" id="p-removeno">Keep the President</button> <button type="button" id="p-removeyes" class="cw-btn">Remove the President</button></p>
+</div>
+<main id="screen"></main>
+<!-- KIT:BEGIN -->
+<script src="core.js"></script>
+<script src="tally.js"></script>
+<script src="gauge.js"></script>
+<script src="estimate.js"></script>
+<script src="decision.js"></script>
+<script src="dossier.js"></script>
+<script src="sparkline.js"></script>
+<script src="dispatch.js"></script>
+<script src="stance.js"></script>
+<script src="map.js"></script>
+<script src="map_lenses.js"></script>
+<script src="night.js"></script>
+<script src="hemicycle.js"></script>
+<script src="ribbon.js"></script>
+<script src="fraction.js"></script>
+<script src="gloss.js"></script>
+<script src="play_data.js"></script>
+<script src="shell.js"></script>
+<script src="desk.js"></script>
+<script src="convention.js"></script>
+<script src="congress.js"></script>
+<script src="night_screen.js"></script>
+<script src="coalition.js"></script>
+<script src="world.js"></script>
+<script src="memory.js"></script>
+<script src="report.js"></script>
+<script src="review.js"></script>
+<script src="bridge.js"></script>
+<script src="play_screens.js"></script>
+<script src="play.js"></script>
+<!-- KIT:END -->
+</body>
+</html>

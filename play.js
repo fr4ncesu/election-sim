@@ -1,0 +1,204 @@
+/* v1.70 (P-6a; Presentation_Refresh §f P-6; claude/v170_Build_Brief.md Y.2): the game's page. The screens (ui/screens/)
+   drawn from the live game in the Worker (ui/bridge/: worker.mjs runs ui/bridge/play.py) instead of recorded runs.
+
+   Each request the game puts to the player arrives with the live run's screen data (the same cut as a recorded run's:
+   ui/tools/screens_slice.py) and opens on its screen; that screen's controls answer it (S.live, ui/screens/shell.js).
+   The other papers of the run so far stay readable from the tray, the year arrows and the masthead's tabs.
+   Here too: the start panel and its settings (follow one party, name the nominees, the chance dial, the period's view
+   or the sandbox's exact numbers, text size), save and load, Remove the President, and the play-only papers: the
+   standing-order card, the convention's steps after its opening, the running mate's vetting, a name, a pre-game
+   question. */
+(function () {
+  'use strict';
+  const CW = window.CW, h = CW.h, S = CW.S, DATA = S.data;
+  const Q = new URLSearchParams(location.search);
+  const PYODIDE = Q.get('pyodide') || window.CW_PYODIDE || 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
+  const PATHS = Object.assign({ worker: '../bridge/worker.mjs', bundle: '../bridge/engine_bundle.json' }, window.CW_PLAY_PATHS || {});   // ui/dist/play/ sets them flat
+  const abs = (u) => new URL(u, location.href).href;
+  const OPTS = { workerURL: abs(PATHS.worker), indexURL: abs(PYODIDE), bundleURL: abs(PATHS.bundle), path: Q.get('path') || 'auto' };
+  S.review = false;   // play: no designer or recorded-run text (Plain_Language_Decisions 7)
+  const $ = (id) => document.getElementById(id);
+  const P = window.CWPlay = { b: null, info: null, cfg: null, req: null, pl: {}, over: false, removals: [], waiting: false, onrequest: null };
+
+  const PRESETS = [['historical', 'Historical'], ['labor', 'Labor'], ['truman_left', 'Truman left'], ['byrnes', 'Byrnes'],
+    ['open', 'Open'], ['accommodation', 'Accommodation'], ['fortress', 'Fortress'], ['rollback', 'Rollback']];
+  const HOW = [['resigns', 'Resigns'], ['incapacitated', 'Incapacitated by a health crisis'], ['dies', 'Dies in office']];
+
+  /* ------------------------------------------------------------------ the status line and the dispatch strip */
+  const say = (t) => { $('p-status').textContent = t; };
+  function dispatches(list) {
+    const box = $('p-note');
+    const lines = (list || []).map((t) => String(t).trim()).filter((t) => t && t.length < 300 && t.indexOf('\n') < 0);
+    box.hidden = !lines.length;
+    S.fill(box, lines.length ? [h('p', { class: 'cw-label', style: 'margin:0' }, 'From the desk'), lines.map((t) => h('p', { class: 'cw-p', style: 'margin:4px 0 0' }, CW.clean(t) || t))] : null);
+  }
+
+  /* ------------------------------------------------------------------ the engine */
+  function connect() {
+    if (P.b) P.b.stop();
+    P.info = null;
+    const b = P.b = new CWBridge(OPTS);
+    say('Loading the engine…');
+    b.ready.then((i) => {
+      P.info = i;
+      say(i.path === 'jspi' ? 'The engine is ready.' : 'The engine is ready. This browser replays the game from its start after each answer, so each answer takes a moment.');
+      for (const el of document.querySelectorAll('[data-needs=engine]')) el.disabled = false;
+    }, (e) => say('The engine did not load: ' + e.message));
+    b.onrequest = (req) => onrequest(req);
+    b.ondone = (s) => ondone(s);
+    b.onerror = (m) => { P.waiting = false; say('Something went wrong: ' + m); };
+    b.onremoval = (k, how) => { P.removals.push([k, how]); paintBar(); };
+    return b.ready;
+  }
+
+  /* ------------------------------------------------------------------ a request */
+  function onrequest(req) {
+    P.waiting = false;
+    P.req = req;
+    if (req.screen) DATA.runs.live = req.screen;
+    const R = DATA.runs.live;
+    if (R && req.i !== undefined) {
+      P.pl[req.i] = { ctx: req.ctx, extra: req.extra, suggested: req.suggested, options: req.options, title: req.title, kind: req.kind };
+      for (const [k, v] of Object.entries(P.pl)) if (R.requests[k]) R.requests[k].pl = v;
+    }
+    S.live = { i: req.i === undefined ? -1 : req.i, answer, sign: (sel) => answer(signValue(req, sel)) };
+    dispatches(req.tells);
+    say(`${req.year || ''} · question ${req.n + 1}`);
+    paintBar();
+    if (P.onrequest) P.onrequest(req);
+    showCurrent();
+  }
+  function signValue(req, sel) {
+    if (req.kind === 'reform' || req.kind === 'pregame') return (req.options[sel] || req.options[0]).key;
+    return sel;
+  }
+  function showCurrent() {
+    const req = P.req, R = DATA.runs.live;
+    if (!req) return;
+    if (!R || req.i === undefined) { pregamePaper(req); return; }
+    const r = R.requests[req.i];
+    S.show({ run: 'live', y: r.year, s: S.screenFor(r), i: req.i });
+    window.scrollTo(0, 0);
+  }
+  function answer(v) {
+    if (!P.req || P.waiting) return;
+    P.waiting = true;
+    S.live = null;
+    P.req = null;
+    say('The year moves on…');
+    P.b.answer(v === undefined ? null : v);
+  }
+  P.answer = answer;
+  P.showCurrent = showCurrent;
+
+  function ondone(s) {
+    P.waiting = false; P.over = true; P.req = null; S.live = null;
+    if (s.screen) DATA.runs.live = s.screen;
+    P.summary = s;
+    dispatches([]);
+    say(`The game is over: ${s.win.length} elections, the order in 1992: ${s.order92}.`);
+    paintBar();
+    const R = DATA.runs.live;
+    if (R) { const ys = S.years('live'); S.show({ run: 'live', y: ys[ys.length - 1], s: 'memory', i: null }); }
+  }
+
+  /* ------------------------------------------------------------------ the pre-game question (asked before the run exists) */
+  function pregamePaper(req) {
+    const card = { title: req.title, kind: 'fork', year: 1948, preview: false, planned: null, ctx: { president: null, term: null, actors: {} },
+      options: req.options.map((o) => ({ label: o.label, stakes: o.stakes ? { pro: o.stakes.pro, con: o.stakes.con, gains: o.stakes.gains, loses: o.stakes.loses } : null })) };
+    const doc = CW.decisionCard(card, { selected: Math.max(0, req.options.findIndex((o) => o.key === req.suggested)), onSign: (sel) => answer(req.options[sel].key) });
+    S.fill($('screen'), h('div', { class: 's-desk' }, h('div', { class: 's-main' }, doc)));
+  }
+
+  const foot = (note, ...btns) => h('div', { class: 'cw-foot cw-dbl' }, h('span', { class: 'cw-note', style: 'max-width:46ch' }, note || ''), h('span', { class: 'cw-row', style: 'align-items:center;gap:8px;flex-wrap:wrap' }, btns));
+
+  /* ------------------------------------------------------------------ the play bar: back to the question, save, settings, remove */
+  function paintBar() {
+    const live = !!P.req;
+    $('p-back').disabled = !live;
+    $('p-save').disabled = !(live || P.over);
+    $('p-remove').disabled = !live || P.req.i === undefined;
+    const out = (DATA.runs.live || {}).outside || [];
+    const pend = P.removals.length > out.length;
+    $('p-flag').hidden = !(out.length || pend);
+    $('p-flag').textContent = pend ? 'A removal is waiting for the turn of the year' : 'This run left its own logic: the player removed a President';
+  }
+  $('p-back').addEventListener('click', () => showCurrent());
+  $('p-save').addEventListener('click', async () => {
+    const sv = await P.b.save();
+    const txt = JSON.stringify(sv);
+    $('p-saved').value = txt;
+    $('p-savebox').hidden = false;
+    const a = $('p-download');
+    try { a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `cold-war-game-${sv.preset}-${sv.seed}-${(sv.answers || []).length}.json`; a.hidden = false; } catch (e) { a.hidden = true; }
+  });
+  $('p-saveclose').addEventListener('click', () => { $('p-savebox').hidden = true; });
+
+  /* Remove the President (Identity_Decisions 21) */
+  $('p-remove').addEventListener('click', () => { $('p-removebox').hidden = false; });
+  $('p-removeno').addEventListener('click', () => { $('p-removebox').hidden = true; });
+  $('p-removeyes').addEventListener('click', () => {
+    const how = (document.querySelector('input[name=p-how]:checked') || {}).value || 'resigns';
+    $('p-removebox').hidden = true;
+    P.b.remove(how);
+  });
+
+  /* text size: the page only (not part of a save) */
+  const sizes = { normal: '1', large: '1.15', larger: '1.3' };
+  function setSize(k) {
+    document.body.style.zoom = sizes[k] || '1';
+    try { localStorage.setItem('cw-size', k); } catch (e) { /* none */ }
+    for (const b of document.querySelectorAll('[data-size]')) b.setAttribute('aria-pressed', String(b.dataset.size === k));
+  }
+  for (const b of document.querySelectorAll('[data-size]')) b.addEventListener('click', () => setSize(b.dataset.size));
+  let s0 = 'normal'; try { s0 = localStorage.getItem('cw-size') || 'normal'; } catch (e) { /* none */ }
+  setSize(s0);
+
+  /* ------------------------------------------------------------------ the start panel */
+  function startPanel() {
+    const f = { preset: 'historical', seed: 1 + Math.floor(Math.random() * 999), contingency: 1, follow: 'D', names: false, view: 'period' };
+    const lab = (t, el) => h('label', { style: 'display:grid;gap:4px;margin:10px 0' }, h('span', { class: 'cw-label' }, t), el);
+    const inputStyle = 'min-height:44px;font:inherit;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:4px 8px;max-width:100%';
+    const choice = (name, items, cur, set) => h('fieldset', { class: 'cw-ledger' }, h('legend', { class: 'cw-label' }, items.legend),
+      items.map(([v, t, small]) => h('label', { class: 'cw-opt' }, h('input', { type: 'radio', name, checked: v === cur, onchange: () => set(v) }), h('span', { class: 'lab' }, h('b', {}, t), small ? h('small', {}, small) : null))));
+    const dial = h('output', {}, 'as the period ran');
+    const doc = h('article', { class: 'cw cw-doc', 'data-screen': 'start', 'aria-label': 'A new game' },
+      h('p', { class: 'cw-label', style: 'margin:0' }, 'Cold War elections, 1948 to 1992'),
+      h('h1', { class: 'cw-h1' }, 'A new game'),
+      h('p', { class: 'cw-p' }, 'You are a kingmaker, not a candidate: you answer the President’s questions, back candidates at conventions and set standing orders. Every candidate is fictional. The game runs from 1948 to 1992.'),
+      lab('Where the game starts', h('select', { style: inputStyle, onchange: (e) => { f.preset = e.target.value; } }, PRESETS.map(([v, t]) => h('option', { value: v }, t)))),
+      lab('Game number (the same number plays the same game)', h('input', { type: 'number', min: 1, value: f.seed, style: inputStyle, oninput: (e) => { f.seed = Math.max(1, +e.target.value || 1); } })),
+      lab('Chance: how much luck moves events', h('span', { class: 'cw-row', style: 'align-items:center;gap:10px' },
+        h('input', { type: 'range', min: .5, max: 1.5, step: .25, value: 1, 'aria-label': 'Chance', oninput: (e) => { f.contingency = +e.target.value; dial.textContent = f.contingency < 1 ? 'less than the period' : f.contingency > 1 ? 'more than the period' : 'as the period ran'; } }), dial)),
+      choice('p-follow', Object.assign([['D', 'Follow the Democrats', 'their conventions, running mates and party reform come to you'], ['R', 'Follow the Republicans', 'theirs come to you'],
+        ['both', 'Follow both parties', 'about twice the nominating papers']], { legend: 'Follow one party' }), f.follow, (v) => { f.follow = v; }),
+      h('label', { class: 'cw-opt' }, h('input', { type: 'checkbox', onchange: (e) => { f.names = e.target.checked; } }), h('span', { class: 'lab' }, h('b', {}, 'Name the nominees'), h('small', {}, 'the desk asks you for each name; otherwise names are drawn at random'))),
+      choice('p-view', Object.assign([['period', 'The period’s view', 'polls and estimates with their error, insiders’ judgments as words'], ['exact', 'Exact numbers (sandbox)', 'every estimate at its true value']], { legend: 'What you see' }), f.view, (v) => { f.view = v; }),
+      foot('', h('button', { type: 'button', class: 'cw-btn', 'data-needs': 'engine', disabled: !P.info, onclick: () => begin({ preset: f.preset, seed: f.seed, contingency: f.contingency, settings: { follow: f.follow, names: f.names, view: f.view } }) }, 'Start the game')),
+      h('details', { style: 'margin-top:14px' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:10px 0' }, 'Load a saved game'),
+        h('textarea', { id: 'p-loadtext', rows: 4, style: 'width:100%;box-sizing:border-box;font:13px/1.3 monospace', placeholder: 'Paste a saved game here, or open its file below.' }),
+        h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'A saved game’s file', onchange: async (e) => { const fl = e.target.files[0]; if (fl) $('p-loadtext').value = await fl.text(); } }),
+        foot('', h('button', { type: 'button', class: 'cw-btn ghost', 'data-needs': 'engine', disabled: !P.info, onclick: () => load($('p-loadtext').value) }, 'Load this game'))));
+    S.fill($('screen'), h('div', { class: 's-desk' }, h('div', { class: 's-main' }, doc)));
+  }
+
+  function begin(cfg) {
+    P.cfg = cfg; P.over = false; P.pl = {}; P.removals = (cfg.removals || []).slice(); P.req = null;
+    DATA.runs.live = null;
+    say('The game begins…');
+    P.waiting = true;
+    P.b.play(cfg);
+  }
+  function load(txt) {
+    let sv;
+    try { sv = JSON.parse(txt); } catch (e) { say('That is not a saved game.'); return; }
+    if (!sv || !sv.preset || !Array.isArray(sv.answers)) { say('That is not a saved game.'); return; }
+    begin(sv);
+  }
+  P.begin = begin; P.load = load; P.connect = connect;
+
+  $('p-new').addEventListener('click', () => { P.req = null; S.live = null; P.over = false; paintBar(); startPanel(); });
+  startPanel();
+  paintBar();
+  connect();
+})();

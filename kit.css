@@ -1,0 +1,422 @@
+/* Elections Sim, the component kit (P-2, v1.52).
+   VOICE   documents on a desk: memos, dossiers, clippings, tally boards; one look for 1948-92
+   IDEA    a 1950s briefing folder: typed memo, ruled ledger, rubber stamps, double rules
+   PICTURE each piece is itself the document; no decoration beyond print furniture
+   COLOUR  three inks on paper (Presentation_Plan §2): ink, Democratic ink blue, Republican ochre (fills only,
+           always outlined: 2.46:1 on paper), olive third parties (always hatched), stamp red for alerts only
+   TYPE    Libre Caslon Text (headlines, body), Libre Franklin small caps (labels), Courier Prime (data lines)
+   LAYOUT  fluid pieces for a ~700 px panel; container queries wrap them at 480 px; nothing clips */
+
+:root {
+  --paper: #F0EADA; --desk: #E3DBC6; --ink: #1E2733; --note: #4A5563; --rule: #B1AFA8; --empty: #D0CDC1;
+  --shade: #D8D7CE; --dem: #2B4A7A; --dem-t: #C9D0DA; --rep: #BE8E36; --rep-t: #E4D3B1; --third: #5E6B3A;
+  --stamp: #A23B2A;
+  --serif: 'Libre Caslon Text', Georgia, 'Times New Roman', serif;
+  --sans: 'Libre Franklin', 'Franklin Gothic Medium', Arial, sans-serif;
+  --mono: 'Courier Prime', 'Courier New', monospace;
+  color-scheme: light;
+}
+.cw, .cw * { box-sizing: border-box; min-width: 0; }
+.cw { font-family: var(--serif); color: var(--ink); font-size: 16px; line-height: 1.5; container-type: inline-size; }
+
+/* ---------------------------------------------------------------- print furniture */
+.cw-doc { background: var(--paper); border: 1px solid var(--ink); padding: 16px 22px 22px; }
+.cw-label { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.cw-data { font-family: var(--mono); font-size: 13px; color: var(--note); }
+.cw-note { font-size: 13px; color: var(--note); line-height: 1.45; }
+.cw-dbl { border-top: 3px double var(--ink); }
+.cw-h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.12; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
+.cw-h2 { margin: 0; font-size: 19px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
+.cw-p { margin: 0 0 12px; max-width: 70ch; }
+.cw-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; }
+.cw-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
+.cw-stamp { display: inline-block; border: 2px solid var(--stamp); color: var(--stamp); font-family: var(--mono); font-weight: 700;
+  font-size: 13px; padding: 1px 8px; transform: rotate(-6deg); letter-spacing: .04em; white-space: nowrap; }
+.cw-stamp.thump { animation: cw-thump .28s ease-out; }
+@keyframes cw-thump { 0% { transform: rotate(-6deg) scale(1.8); opacity: 0; } 70% { transform: rotate(-6deg) scale(.92); opacity: 1; } 100% { transform: rotate(-6deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .cw-stamp.thump { animation: none; } }
+.cw-chip { display: inline-block; font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  padding: 2px 8px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); white-space: nowrap; }
+.cw-chip.solid { background: var(--ink); color: var(--paper); }
+.cw-chip.dashed { border-style: dashed; }
+.cw-chip.tint { background: var(--empty); }
+.cw-btn { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); font-family: var(--sans); font-size: 13px; font-weight: 600;
+  padding: 9px 16px; min-height: 44px; cursor: pointer; }
+.cw-btn.ghost { background: var(--paper); color: var(--ink); }
+.cw-btn:focus-visible, .cw input:focus-visible + span, .cw-opt:focus-within { outline: 3px solid var(--dem); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- masthead */
+.cw-mast { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 12px;
+  border-bottom: 3px double var(--ink); padding-bottom: 6px; margin-bottom: 16px; }
+.cw-mast nav { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.cw-mast nav a { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink);
+  text-decoration: none; padding: 10px 2px; border-bottom: 3px solid transparent; }
+.cw-mast nav a[aria-current] { border-bottom-color: var(--ink); }
+.cw-mast .when { text-align: right; margin-left: auto; }
+.cw-mast .year { margin: 0; font-size: 32px; font-weight: 700; line-height: 1; }
+
+/* ---------------------------------------------------------------- bands and marks */
+.cw-band { display: flex; gap: 2px; }
+.cw-band i { display: block; flex: 1; height: 8px; background: var(--empty); }
+.cw-band i.on { background: var(--ink); }
+.cw-band.small { gap: 1px; width: 54px; }
+.cw-band.small i { height: 5px; }
+.cw-mark { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; flex: none; }
+
+/* ---------------------------------------------------------------- 1. tally bar */
+.cw-tally { margin: 0; }
+.cw-tally .bar { position: relative; display: flex; height: 26px; border: 1px solid var(--ink); background: var(--paper); margin: 26px 0 6px; }
+.cw-tally .seg { height: 100%; border-right: 1px solid var(--ink); }
+.cw-tally .seg:last-child { border-right: 0; }
+.cw-tally .seg.D { background: var(--dem); }
+.cw-tally .seg.R { background: var(--rep); }
+.cw-tally .seg.T { background: repeating-linear-gradient(135deg, var(--third) 0 3px, var(--paper) 3px 6px); }
+.cw-tally .seg.O { background: repeating-linear-gradient(90deg, var(--empty) 0 2px, var(--paper) 2px 5px); }
+.cw-tally .line { position: absolute; top: -8px; bottom: -8px; width: 0; border-left: 2px solid var(--ink); }
+.cw-tally .line span { position: absolute; bottom: 100%; transform: translateX(-50%); white-space: nowrap; font-family: var(--mono); font-size: 12px; color: var(--ink); background: var(--paper); padding: 0 3px; }
+.cw-tally .line.flip span { transform: translateX(-100%); }
+.cw-tally .line.flop span { transform: none; }
+.cw-tally .key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
+.cw-tally .key b { font-family: var(--mono); }
+.cw-sw { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--ink); vertical-align: -1px; margin-right: 5px; }
+.cw-sw.D { background: var(--dem); } .cw-sw.R { background: var(--rep); }
+.cw-sw.T { background: repeating-linear-gradient(135deg, var(--third) 0 2px, var(--paper) 2px 4px); }
+.cw-sw.O { background: repeating-linear-gradient(90deg, var(--empty) 0 2px, var(--paper) 2px 4px); }
+
+/* the factions' shades (the canvas's Congress board, 18 Nov 2026: each wing a tint of its party's ink, dark to light
+   from the party's left to its right; labor-left and the Southern populists, added since the board, extend the ramp).
+   Every segment and swatch keeps its ink outline, so the light tints still read against paper. */
+.cw { --f-LeftD: #1A3158; --f-LibD: #2B4A7A; --f-MachD: #76879E; --f-PopD: #93A0AE; --f-SouthD: #ADB4B9;
+  --f-EastR: #8F6A1F; --f-TaftR: #BE8E36; --f-SunR: #DAC190; }
+.cw-tally .seg.f-LeftD, .cw-sw.f-LeftD { background: var(--f-LeftD); } .cw-tally .seg.f-LibD, .cw-sw.f-LibD { background: var(--f-LibD); }
+.cw-tally .seg.f-MachD, .cw-sw.f-MachD { background: var(--f-MachD); } .cw-tally .seg.f-PopD, .cw-sw.f-PopD { background: var(--f-PopD); }
+.cw-tally .seg.f-SouthD, .cw-sw.f-SouthD { background: var(--f-SouthD); } .cw-tally .seg.f-EastR, .cw-sw.f-EastR { background: var(--f-EastR); }
+.cw-tally .seg.f-TaftR, .cw-sw.f-TaftR { background: var(--f-TaftR); } .cw-tally .seg.f-SunR, .cw-sw.f-SunR { background: var(--f-SunR); }
+/* P-4b: the old-line Republicans, a display label for the South's Republicans in a year the Republicans lead on civil
+   rights (Insurgency_Mirror_Probe option 3): ochre hatched on paper, so it reads apart from the Taft and Sun Belt shades
+   in greyscale too */
+.cw-tally .seg.f-OldR, .cw-sw.f-OldR, .cw-tile .tbar i.f-OldR, .fsw.f-OldR { background: repeating-linear-gradient(45deg, var(--f-TaftR) 0 2px, var(--paper) 2px 5px); }
+
+/* ---------------------------------------------------------------- 2. decision card */
+.cw-card { display: flex; flex-wrap: wrap; gap: 20px 26px; align-items: flex-start; }
+.cw-card .memo { flex: 2 1 380px; }
+.cw-card .side { flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px; }
+.cw-crisis { margin: 0 0 8px; }
+.cw-card .cw-gauges { margin: 4px 0 14px; }
+.cw-tag { display: inline-block; font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  border: 1px solid var(--stamp); color: var(--stamp); padding: 0 5px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+.cw-preview { border: 1px dashed var(--ink); padding: 8px 12px; margin: 0 0 14px; font-size: 15px; }
+.cw-ledger { border: 0; border-top: 3px double var(--ink); margin: 6px 0 0; padding: 6px 0 0; min-width: 0; }
+.cw-ledger legend { padding: 0; margin-bottom: 4px; }
+.cw-opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 8px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.cw-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cw-opt .no { flex: none; width: 22px; font-family: var(--mono); font-weight: 700; font-size: 15px; }
+.cw-opt .lab { flex: 1 1 auto; }
+.cw-opt .lab b { display: block; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.cw-opt .lab small { display: block; font-size: 13px; color: var(--note); line-height: 1.4; margin-top: 2px; }
+.cw-opt.sel { background: var(--shade); outline: 2px solid var(--ink); outline-offset: -2px; }
+.cw-box { border: 1px solid var(--ink); padding: 12px 14px; }
+.cw-advisor { display: flex; gap: 12px; align-items: flex-start; }
+.cw-advisor p { margin: 4px 0 0; font-style: italic; font-size: 15px; line-height: 1.5; }
+.cw-advisor p .cw-label { font-style: normal; margin-right: 4px; }
+.cw-advisor p.cw-label { font-size: 11px; font-style: normal; margin: 0; }
+.cw-btnm { flex: none; width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; border: 3px solid var(--paper); outline: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); }
+.cw-btnm.D { background: var(--dem); color: var(--paper); outline-color: var(--dem); }
+.cw-btnm.R { background: var(--rep); color: var(--ink); outline-color: var(--rep); }
+.cw-btnm.T { background: var(--third); color: var(--paper); outline-color: var(--third); }
+.cw-btnm.big { width: 64px; height: 64px; font-size: 22px; }
+.cw-matrix { display: grid; gap: 0 4px; align-items: center; }
+.cw-matrix .hd { font-family: var(--mono); font-size: 12px; color: var(--note); text-align: center; padding: 2px 0 4px; border-bottom: 2px solid var(--ink); }
+.cw-matrix .hd.first { text-align: left; }
+.cw-matrix .hd.on { color: var(--ink); font-weight: 700; }
+.cw-matrix .nm { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.cw-matrix .nm p { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.cw-matrix .nm .cw-band { margin-top: 3px; }
+.cw-matrix .c { text-align: center; padding: 6px 0; border-bottom: 1px solid var(--rule); height: 100%; display: flex; align-items: center; justify-content: center; }
+.cw-matrix .c.on { background: var(--shade); }
+.cw-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; font-size: 12px; }
+.cw-legend span { display: inline-flex; gap: 5px; align-items: center; }
+.cw-ifsign { margin-top: 10px; padding-top: 8px; }
+.cw-ifsign .ln { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-size: 13px; line-height: 1.4; }
+.cw-ifsign .ln p { margin: 0; }
+.cw-sides { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 3px 10px; font-size: 13px; margin-top: 6px; }
+.cw-sides dt { font-weight: 700; } .cw-sides dd { margin: 0; color: var(--ink); }
+.cw-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding-top: 12px; }
+.cw-foot label { display: flex; gap: 10px; align-items: center; font-size: 14px; max-width: 46ch; }
+.cw-foot input[type=checkbox] { width: 20px; height: 20px; flex: none; accent-color: var(--ink); }
+
+/* ---------------------------------------------------------------- 3. gauge (fixed height: four one-line rows) */
+.cw-gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 14px 16px; border-top: 3px double var(--ink);
+  border-bottom: 1px solid var(--ink); padding: 12px 0; }
+.cw-gauge { height: 66px; overflow: hidden; }
+.cw-gauge > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.cw-gauge .cw-band { margin: 5px 0 3px; }
+.cw-gauge .w { font-size: 15px; font-weight: 700; line-height: 20px; }
+.cw-gauge .n { font-family: var(--mono); font-size: 12px; line-height: 16px; color: var(--note); }
+
+/* ---------------------------------------------------------------- 4. dossier */
+.cw-dossier { display: flex; gap: 14px; align-items: flex-start; }
+.cw-dossier dl { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr); gap: 3px 10px; margin: 8px 0 0; font-size: 14px; }
+.cw-dossier dt { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding-top: 2px; }
+.cw-dossier dd { margin: 0; }
+.cw-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+
+/* ---------------------------------------------------------------- 5. sparkline */
+.cw-spark { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: end; }
+.cw-spark svg { display: block; width: 100%; height: 34px; }
+.cw-spark .v { font-family: var(--mono); font-size: 13px; white-space: nowrap; text-align: right; }
+.cw-spark .yrs { grid-column: 1 / -1; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--note); }
+
+/* ---------------------------------------------------------------- 6. dispatch */
+.cw-dispatch { background: var(--paper); border: 1px solid var(--ink); padding: 12px 16px 14px; }
+.cw-dispatch .kick { border-bottom: 1px solid var(--ink); padding-bottom: 4px; margin-bottom: 8px; }
+.cw-dispatch h3 { margin: 0 0 6px; font-size: 21px; line-height: 1.15; font-weight: 700; text-wrap: balance; }
+.cw-dispatch p { margin: 0; font-size: 15px; line-height: 1.5; }
+.cw-dispatch .dl { font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-right: 4px; }
+.cw-dispatch.minor h3 { font-size: 17px; }
+
+/* ---------------------------------------------------------------- 7. stance and re-ask cards */
+.cw-stance .opts { margin: 10px 0 0; padding: 0; border: 0; min-width: 0; }
+.cw-stance .opts label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.cw-stance .opts input { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--ink); }
+.cw-stance .opts b { display: block; } .cw-stance .opts small { display: block; color: var(--note); font-size: 13px; }
+.cw-stance .changed { margin: 10px 0 0; padding: 8px 0 0; }
+/* v1.54: the re-ask's "what changed" strip: quantity | then → now (wraps under the name on a narrow card) */
+.cw-stance .chg { list-style: none; margin: 6px 0 0; padding: 0; }
+.cw-stance .chg li { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--rule); }
+.cw-stance .chg li.hd { border-top: 0; padding: 0; }
+.cw-stance .chg li.hid { grid-template-columns: minmax(0, 1fr); }
+.cw-stance .chg .was { font-style: italic; color: var(--note); overflow-wrap: anywhere; }
+.cw-stance .chg .now { font-weight: 700; overflow-wrap: anywhere; }
+.cw-stance .chg .arr { color: var(--note); }
+@container (max-width: 480px) {
+  .cw-stance .chg li { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .cw-stance .chg li > b { grid-column: 1 / -1; }
+  .cw-stance .chg li.hd > span:first-child { display: none; }
+}
+
+/* ---------------------------------------------------------------- 8. estimate display */
+.cw-est { font-family: var(--mono); white-space: nowrap; }
+.cw-est .pm { color: var(--note); }
+.cw-est-word { font-style: italic; }
+.cw-view { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px 20px; }
+.cw-view section h4 { margin: 0 0 4px; }
+.cw-view dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; margin: 0; font-size: 14px; }
+.cw-view dd { margin: 0; text-align: right; }
+
+/* ---------------------------------------------------------------- 10. tile map (P-3, v1.53; Presentation_Plan §4)
+   12 equal columns, tiles aspect-ratio'd with min-width 0, the map capped at 760 px; labels shrink in narrow panels.
+   Fills are the three inks in tints (the canvas's election-night board): D safe/likely/lean #2B4A7A/#97A2AF/#BFC2C2,
+   R #BE8E36/#DAC190/#E4D3B1 (ochre outlined in ink or ochre, never text); third parties olive hatch; close states a
+   dashed stamp-red border. Every party tile carries a letter, so the map reads in greyscale. Patterned tiles set
+   their text on paper chips. */
+.cw-map { margin: 0; max-width: 760px; }
+.cw-map > figcaption { margin: 0 0 6px; }
+.cw-tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; width: 100%; }
+.cw-tile { min-width: 0; aspect-ratio: 1 / .86; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px; padding: 0; margin: 0; line-height: 1.1; cursor: default;
+  font: inherit; color: var(--ink); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 0; }
+.cw-tile .ab { font-family: var(--sans); font-weight: 600; font-size: 12px; letter-spacing: .02em; white-space: nowrap; }
+.cw-tile .v { font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+.cw-tile:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; position: relative; z-index: 1; }
+.cw-tile:hover { outline: 2px solid var(--ink); outline-offset: 0; }
+.cw-tile.t-ghost { background: transparent; color: var(--note); border: 1px dotted var(--note); }
+.cw-tile.t-open { background: var(--paper); border: 1px dashed var(--ink); }
+.cw-tile.t-paper { background: var(--paper); }
+.cw-tile.t-D3 { background: var(--dem); color: var(--paper); border-color: var(--dem); }
+.cw-tile.t-D2 { background: #97A2AF; border-color: var(--dem); }
+.cw-tile.t-D1 { background: #BFC2C2; border-color: var(--dem); }
+.cw-tile.t-R3 { background: var(--rep); border-color: var(--ink); }
+.cw-tile.t-R2 { background: #DAC190; border-color: var(--rep); }
+.cw-tile.t-R1 { background: #E4D3B1; border-color: var(--rep); }
+.cw-tile.t-tu { background: var(--empty); border-color: var(--ink); }
+.cw-tile.t-T { background: repeating-linear-gradient(45deg, var(--third) 0 2px, var(--paper) 2px 6px); border-color: var(--third); }
+.cw-tile.t-s1 { background: #DBD6C9; } .cw-tile.t-s2 { background: #BCB9AF; } .cw-tile.t-s3 { background: #929390; }
+.cw-tile.t-s4 { background: var(--ink); color: var(--paper); }
+.cw-tile.t-h { background: var(--paper); }
+.cw-tile.t-tag { background: var(--paper); }
+.cw-tile.close { border: 2px dashed var(--stamp); }
+.cw-tile.pat .ab, .cw-tile.pat .v { background: var(--paper); color: var(--ink); padding: 0 2px; }
+/* convention controllers: a pattern and a tag each (the canvas's convention board: Southern elite an ink hatch,
+   machines the party's ink, Labor center #97A2AF, financiers #B1AFA8) */
+.cw-tile.t-c-SE { background: repeating-linear-gradient(45deg, var(--ink) 0 1.5px, var(--paper) 1.5px 5px); }
+.cw-tile.t-c-MC.p-D { background: var(--dem); } .cw-tile.t-c-MC.p-R { background: var(--rep); }
+.cw-tile.t-c-LC { background: #97A2AF; } .cw-tile.t-c-FN { background: #B1AFA8; }
+.cw-tile.t-c-IF { background: repeating-linear-gradient(45deg, var(--ink) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, var(--ink) 0 1px, var(--paper) 1px 5px); }
+.cw-tile.t-c-MM { background: repeating-linear-gradient(0deg, var(--ink) 0 1.5px, var(--paper) 1.5px 5px); }
+.cw-tile.t-c-SU { background: repeating-linear-gradient(90deg, var(--ink) 0 1.5px, var(--paper) 1.5px 5px); }
+.cw-tile.t-c-SB { background: radial-gradient(var(--ink) 1.2px, var(--paper) 1.6px) 0 0 / 5px 5px; }
+.cw-tile.t-c-PR { background: radial-gradient(var(--note) .8px, var(--paper) 1.2px) 0 0 / 4px 4px; border-style: dotted; }
+.cw-tile.t-c-OT { background: var(--empty); }
+/* a House bar inside a tile */
+.cw-tile .tbar { display: flex; width: 80%; height: 7px; border: 1px solid var(--ink); background: var(--paper); }
+.cw-tile .tbar i, .cw-mapkey .fsw { display: block; height: 100%; border-right: 1px solid var(--ink); }
+.cw-tile .tbar i:last-child { border-right: 0; }
+.cw-tile .tbar i.f-LeftD, .fsw.f-LeftD { background: var(--f-LeftD); } .cw-tile .tbar i.f-LibD, .fsw.f-LibD { background: var(--f-LibD); }
+.cw-tile .tbar i.f-MachD, .fsw.f-MachD { background: var(--f-MachD); } .cw-tile .tbar i.f-PopD, .fsw.f-PopD { background: var(--f-PopD); }
+.cw-tile .tbar i.f-SouthD, .fsw.f-SouthD { background: var(--f-SouthD); } .cw-tile .tbar i.f-EastR, .fsw.f-EastR { background: var(--f-EastR); }
+.cw-tile .tbar i.f-TaftR, .fsw.f-TaftR { background: var(--f-TaftR); } .cw-tile .tbar i.f-SunR, .fsw.f-SunR { background: var(--f-SunR); }
+.cw-tile .tbar i.f-T, .fsw.f-T { background: repeating-linear-gradient(135deg, var(--third) 0 2px, var(--paper) 2px 4px); }
+/* the state's line and the legend */
+.cw-mapline { margin: 8px 0 0; min-height: 2.9em; font-size: 14px; line-height: 1.45; border-top: 1px solid var(--rule); padding-top: 6px; }
+.cw-mapkey { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+.cw-mapkey li { display: inline-flex; align-items: center; gap: 4px; }
+.cw-mapkey .cw-tile.sw { width: 26px; height: 22px; aspect-ratio: auto; flex: none; border-width: 1.5px; }
+.cw-mapkey .cw-tile.sw .v { font-size: 10px; }
+.cw-mapkey .fsw { width: 16px; height: 12px; border: 1px solid var(--ink); }
+.cw-mapkey .grp { font-weight: 700; }
+/* the history lens's year strip */
+.cw-years { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }
+.cw-years .yr { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 3px 8px 3px 4px; font-family: var(--mono); font-size: 13px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--ink); cursor: pointer; }
+.cw-years .yr[aria-pressed=true] { outline: 3px solid var(--ink); outline-offset: -3px; font-weight: 700; }
+.cw-years .yr:focus-visible { outline: 3px solid var(--dem); outline-offset: 2px; }
+.cw-years .bead { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; font-style: normal; font-family: var(--sans);
+  font-size: 10px; font-weight: 700; border: 1.5px solid var(--ink); }
+.cw-years .bead.D { background: var(--dem); color: var(--paper); } .cw-years .bead.R { background: var(--rep); color: var(--ink); }
+.cw-years .bead.T { background: var(--paper); color: var(--ink); border-color: var(--third); }
+.cw-years .bead.ring { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--third); }
+.cw-hist-map { display: flex; flex-direction: column; gap: 10px; }
+.cw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- 11. election night (P-3; Presentation_Plan §5.6) */
+.cw-night-body { display: flex; flex-wrap: wrap; gap: 20px 24px; align-items: flex-start; margin-top: 6px; }
+.cw-night-body .mapcol { flex: 2 1 420px; }
+.cw-night-body .sidecol { flex: 1 1 240px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 14px; align-items: start; }
+.cw-closing .row, .cw-wire .row { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.cw-closing .nm { flex: 1; font-family: var(--mono); font-size: 13px; }
+.cw-closing .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); align-self: center; }
+.cw-closing .row.done .dot { background: var(--ink); }
+.cw-wire .row { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 8px; }
+.cw-wire .tx { font-size: 13px; line-height: 1.4; }
+.cw-wire .row.call .tx { font-weight: 700; }
+.cw-btn[disabled] { opacity: 1; background: var(--empty); color: var(--ink); border-color: var(--note); cursor: default; }
+.cw-btn.ghost[disabled] { background: var(--paper); color: var(--note); }
+
+@container (max-width: 560px) {
+  .cw-tiles { gap: 3px; }
+  .cw-tile { gap: 0; line-height: 1; }
+  .cw-tile .ab { font-size: 10px; letter-spacing: 0; line-height: 1.05; }
+  .cw-tile .v { font-size: 9px; line-height: 1.05; }
+  .cw-tile .tbar { height: 5px; width: 86%; margin: 1px 0; }
+  .cw-mapline { font-size: 13px; }
+}
+@container (max-width: 340px) {
+  .cw-tile .v { display: none; }
+}
+
+/* ---------------------------------------------------------------- narrow panels (container queries) */
+@container (max-width: 560px) {
+  .cw-doc { padding: 12px 14px 16px; }
+  .cw-h1 { font-size: 23px; }
+  .cw-mast .year { font-size: 26px; }
+  .cw-card .memo, .cw-card .side { flex-basis: 100%; }
+  .cw-sides, .cw-dossier dl { grid-template-columns: minmax(0, 1fr); gap: 0 10px; }
+  .cw-sides dd, .cw-dossier dd { margin-bottom: 4px; }
+  .cw-matrix .nm p { font-size: 13px; }
+}
+
+/* ---------------------------------------------------------------- P-4b (v1.60): the ribbon, the fractions, the lean bar */
+.cw-ribbon { margin: 8px 0 0; display: grid; gap: 4px; }
+.cw-rib { display: grid; gap: 1px; }
+.cw-rib-lab { margin: 0; font-size: 10px; }
+.cw-rib-row { display: grid; column-gap: 0; row-gap: 2px; align-items: stretch; min-height: 22px; border-bottom: 1px solid var(--rule); }
+.cw-rib-row.ticks { border: 0; min-height: 0; font-family: var(--mono); font-size: 11px; color: var(--note); }
+.cw-rib-band { display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px 1px; min-height: 22px; font-family: var(--sans);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .02em; line-height: 1.15; border: 1px solid var(--ink); margin-right: -1px; background: var(--paper);
+  color: var(--ink); overflow-wrap: anywhere; hyphens: auto; }
+button.cw-rib-band { cursor: pointer; min-height: 32px; }
+button.cw-rib-band:focus-visible, .cw-rib-bead:focus-visible { outline: 3px solid var(--dem); outline-offset: 1px; position: relative; z-index: 1; }
+.cw-rib-band[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: -4px; }
+.cw-rib-band .s { display: none; }
+.cw-rib-band.D { background: var(--dem); color: var(--paper); } .cw-rib-band.R { background: var(--rep); color: var(--ink); }
+.cw-rib-band.T { background: repeating-linear-gradient(135deg, var(--third) 0 2px, var(--paper) 2px 5px); }
+.cw-rib-band.tint { background: var(--shade); } .cw-rib-band.crisis { background: repeating-linear-gradient(135deg, var(--empty) 0 3px, var(--paper) 3px 6px); }
+.cw-rib-band.war { background: var(--ink); color: var(--paper); }
+.cw-rib-band.dots { border: 0; border-left: 1px solid var(--rule); background: none; font-family: var(--mono); font-weight: 400; color: var(--ink); }
+.cw-rib-bead { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; background: none; border: 0; padding: 2px 0; min-height: 44px;
+  cursor: pointer; font-family: var(--mono); font-size: 11px; color: var(--ink); }
+.cw-rib-bead .bead { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; font-style: normal; font-family: var(--sans);
+  font-size: 10px; font-weight: 600; border: 1px solid var(--ink); border-radius: 50%; }
+.cw-rib-bead .bead.D { background: var(--dem); color: var(--paper); } .cw-rib-bead .bead.R { background: var(--rep); color: var(--ink); }
+.cw-rib-bead .bead.T { background: var(--paper); color: var(--ink); border-color: var(--third); }
+.cw-rib-bead .bead.ring { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--third); }
+.cw-rib-bead[aria-pressed=true] span { font-weight: 700; text-decoration: underline; }
+@container (max-width: 560px) {
+  .cw-rib-band .l { display: none; } .cw-rib-band .s { display: inline; }
+  .cw-rib-bead span { font-size: 9px; }
+}
+.cw-fracs { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
+.cw-frac .chips { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.cw-frac b { font-weight: 700; font-size: 15px; }
+.cw-fbar { position: relative; height: 12px; margin-top: 4px; border: 1px solid var(--ink); background: var(--paper); }
+.cw-fbar i { position: absolute; left: 0; top: 0; bottom: 0; display: block; }
+.cw-fbar.lab .w { background: var(--dem-t); } .cw-fbar.lab .c { background: var(--dem); }
+.cw-fbar.cap .w { background: var(--rep-t); } .cw-fbar.cap .c { background: var(--rep); border-right: 1px solid var(--ink); }
+.cw-fbar.st .w { background: var(--empty); } .cw-fbar.st .c { background: var(--ink); }
+.cw-lean { display: flex; align-items: center; gap: 8px; }
+.cw-lean .g { position: relative; flex: 1 1 auto; height: 14px; border: 1px solid var(--ink); background: linear-gradient(90deg, var(--rep-t), var(--paper) 50%, var(--dem-t)); }
+.cw-lean .g i { position: absolute; top: 0; bottom: 0; display: block; }
+.cw-lean .br { border-left: 1px solid var(--note); border-right: 1px solid var(--note); background: rgba(30, 39, 51, .12); }
+.cw-lean .mid { left: 50%; border-left: 1px dashed var(--note); }
+.cw-lean .t { width: 3px; margin-left: -1px; background: var(--ink); top: -3px; bottom: -3px; }
+.cw-lean .v { font-family: var(--mono); font-size: 13px; white-space: nowrap; min-width: 4.6em; }
+
+/* v1.61 (Review_Decisions 4): the primaries map: each state in its winner's wing shade; a split delegation hatched */
+.cw-tile.t-pw { border: 1px solid var(--ink); }
+.cw-tile.t-pw-LeftD { background: var(--f-LeftD); color: var(--paper); } .cw-tile.t-pw-LibD { background: var(--f-LibD); color: var(--paper); }
+.cw-tile.t-pw-MachD { background: var(--f-MachD); } .cw-tile.t-pw-SouthD { background: var(--f-SouthD); }
+.cw-tile.t-pw-EastR { background: var(--f-EastR); color: var(--paper); } .cw-tile.t-pw-TaftR { background: var(--f-TaftR); }
+.cw-tile.t-pw-SunR { background: var(--f-SunR); }
+.cw-tile.t-pw.split { background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--paper) 3px 6px); }
+.cw-gauge.num .w { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.cw-brief { margin: 0 0 10px; font-size: 15px; }
+
+/* ---------------------------------------------------------------- 13. plain words (v1.65; Plain_Language_Decisions 1)
+   The underlined term, the (i), the slip, the Guide and the glossary page. The kit's inks only: dotted ink underline,
+   the (i) a ring in Democratic ink blue, the slip a memo with the double rule. */
+.cw-term { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit;
+  text-decoration: underline dotted var(--ink); text-decoration-thickness: 1.5px; text-underline-offset: 3px; display: inline; letter-spacing: inherit; }
+.cw-term:hover { text-decoration-style: solid; }
+.cw-term:focus-visible { outline: 3px solid var(--dem); outline-offset: 2px; }
+.cw-i { position: relative; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+  width: 44px; height: 44px; margin: -13px -8px -13px -9px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--dem); }
+.cw-i > span { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1.5px solid var(--dem);
+  border-radius: 50%; font: italic 700 12px/1 var(--serif); color: var(--dem); background: var(--paper); text-transform: none; letter-spacing: 0; }
+.cw-i:hover > span, .cw-i[aria-expanded=true] > span { background: var(--dem); color: var(--paper); }
+.cw-i:focus-visible { outline: none; }
+.cw-i:focus-visible > span { outline: 3px solid var(--dem); outline-offset: 2px; }
+.cw-gauge { position: relative; } .cw-gauge .w { padding-right: 18px; }
+.cw-gauge > .cw-i.corner { position: absolute; top: 18px; right: 0; margin: 0; align-items: center; justify-content: flex-end; }
+.cw-gauge > .cw-i.corner > span { width: 16px; height: 16px; font-size: 10px; }
+.cw-slip { position: absolute; z-index: 20; background: var(--paper); border: 1px solid var(--ink); border-top: 3px double var(--ink);
+  box-shadow: 0 6px 18px rgba(30, 39, 51, .25); padding: 10px 14px 12px; font-size: 14px; line-height: 1.45; color: var(--ink); max-width: calc(100vw - 24px); }
+.cw-slip[hidden] { display: none; }
+.cw-slip.cw-slip-still { position: static; max-width: 360px; box-shadow: none; }
+.cw-slip:focus { outline: none; }
+.cw-slip:focus-visible { outline: 3px solid var(--dem); outline-offset: 2px; }
+.cw-slip.sheet { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 70vh; overflow-y: auto;
+  border-left: 0; border-right: 0; border-bottom: 0; padding: 12px 18px 18px; }
+.cw-slip-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.cw-slip-top .cw-label { margin: 6px 0 0; }
+.cw-slip p { margin: 4px 0 0; }
+.cw-slip-y .cw-label { margin-right: 4px; }
+.cw-slip-x { flex: none; width: 44px; height: 44px; margin: -6px -10px 0 0; background: none; border: 0; font-size: 22px; line-height: 1; color: var(--ink); cursor: pointer; }
+.cw-slip-more { margin: 8px 0 0; min-height: 44px; padding: 6px 0; background: none; border: 0; font: 600 13px var(--sans); color: var(--dem);
+  text-decoration: underline; cursor: pointer; }
+.cw-slip-x:focus-visible, .cw-slip-more:focus-visible { outline: 3px solid var(--dem); outline-offset: 2px; }
+.cw-guide { margin: 8px 0 0; font-size: 13px; color: var(--ink); border-left: 3px double var(--dem); padding: 2px 0 2px 10px; }
+.cw-guide summary { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; min-height: 44px;
+  display: flex; align-items: center; }
+.cw-guide summary:focus-visible { outline: 3px solid var(--dem); outline-offset: 2px; }
+.cw-guide dl { margin: 0 0 4px; display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 4px 12px; }
+.cw-guide dt { font-weight: 700; } .cw-guide dd { margin: 0; }
+.cw-guide p { margin: 4px 0 0; }
+@container (max-width: 480px) { .cw-guide dl { grid-template-columns: minmax(0, 1fr); } .cw-guide dd { margin: 0 0 4px; } }
+.cw-glossary { max-width: min(680px, calc(100vw - 24px)); max-height: calc(100vh - 48px); background: var(--paper); color: var(--ink);
+  border: 1px solid var(--ink); border-top: 3px double var(--ink); padding: 16px 22px; }
+.cw-glossary::backdrop { background: rgba(30, 39, 51, .35); }
+.cw-glossary dt { font-weight: 700; margin: 14px 0 0; scroll-margin-top: 12px; }
+.cw-glossary dt:focus { outline: 3px solid var(--dem); outline-offset: 2px; }
+.cw-glossary dd { margin: 0; } .cw-glossary dd p { margin: 2px 0 0; max-width: 70ch; }

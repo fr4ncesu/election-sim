@@ -1,0 +1,3 @@
+Unzip this folder anywhere on your computer.
+Double-click play.command (Mac; the first time, right-click it and choose Open) or play.bat (Windows): the game opens in your browser.
+You need Python 3 (python.org) and an internet connection the first time (the game loads Python for the browser, about 13 MB, then keeps it).
