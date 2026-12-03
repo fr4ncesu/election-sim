@@ -97,6 +97,9 @@
 /* P-4b: the old-line Republicans, a display label for the South's Republicans in a year the Republicans lead on civil
    rights (Insurgency_Mirror_Probe option 3): ochre hatched on paper, so it reads apart from the Taft and Sun Belt shades
    in greyscale too */
+/* v1.75 (PrimPlay 47 a): the Southern populist Democrats keep their grey under a diagonal hatch (the third parties'
+   pattern), so they never read as the Southern Democrats' close grey beside them, in colour or in greyscale */
+.cw-tally .seg.f-PopD, .cw-sw.f-PopD, .cw-tile .tbar i.f-PopD, .fsw.f-PopD, .p-trend-area .f-PopD { background: repeating-linear-gradient(135deg, var(--f-PopD) 0 2.5px, var(--paper) 2.5px 4.5px); }
 .cw-tally .seg.f-OldR, .cw-sw.f-OldR, .cw-tile .tbar i.f-OldR, .fsw.f-OldR { background: repeating-linear-gradient(45deg, var(--f-TaftR) 0 2px, var(--paper) 2px 5px); }
 
 /* ---------------------------------------------------------------- 2. decision card */

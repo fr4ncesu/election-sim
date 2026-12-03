@@ -91,10 +91,15 @@
   S.screens.convention = (R, y, r) => {
     const doc = convScreen(R, y, r);
     if (!S.isLive(r)) return doc;
-    const box = h('div', { class: 'cw-box', style: 'margin:12px 0 0' },
+    /* v1.74 (Labor_Run_Notes §5): the card reads the party's reform state: after reform the voters choose, so the way
+       out is to let the primaries run without you, not to leave it to the brokers */
+    const ref = !!(r.conv && r.conv.reformed);
+    const box = h('div', { class: 'cw-box', style: 'margin:12px 0 0', 'data-reformed': String(ref) },
       h('p', { class: 'cw-label', style: 'margin:0' }, 'Your part in this convention'),
-      h('p', { class: 'cw-p', style: 'margin:4px 0 0' }, 'Play it: draft an outsider if you want one, pick your candidate, plan the primaries where the party holds them, and make your moves before and during the roll call. Or leave it to the party’s brokers and see who they choose.'),
-      foot('', btn('Leave it to the brokers', () => S.live.answer(null), true), btn('Play this convention', () => S.live.answer('play'))));
+      h('p', { class: 'cw-p', style: 'margin:4px 0 0' }, ref
+        ? 'Play it: draft an outsider if you want one, pick your candidate, plan where to compete in the primaries and caucuses, and decide after each window whether to stay in. Or let the primaries run without you: the voters choose, state by state, and the delegates they win decide the nominee.'
+        : 'Play it: draft an outsider if you want one, pick your candidate, and make your moves before and during the roll call. Or leave it to the party’s brokers and see who they choose.'),
+      foot('', btn(ref ? 'Let the primaries run without you' : 'Leave it to the brokers', () => S.live.answer(null), true), btn('Play this convention', () => S.live.answer('play'))));
     /* v1.72 (PrimPlay 13): the choice sits directly under the headline, above the board, so it is in view on arrival */
     const h1 = doc.querySelector('h1');
     if (h1 && h1.parentNode === doc) doc.insertBefore(box, h1.nextSibling); else doc.insertBefore(box, doc.children[1] || null);

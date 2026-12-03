@@ -65,15 +65,18 @@
     if (req.screen) DATA.runs.live = req.screen;
     const R = DATA.runs.live;
     if (R && req.i !== undefined) {
-      P.pl[req.i] = { ctx: req.ctx, extra: req.extra, suggested: req.suggested, options: req.options, title: req.title, kind: req.kind };
+      P.pl[req.i] = { ctx: req.ctx, extra: req.extra, suggested: req.suggested, options: req.options, title: req.title, kind: req.kind, inaug: req.inaug };   // v1.74 (55 m): the incoming term's question
       for (const [k, v] of Object.entries(P.pl)) if (R.requests[k]) R.requests[k].pl = v;
     }
     S.live = { i: req.i === undefined ? -1 : req.i, answer, sign: (sel) => answer(signValue(req, sel)) };
     dispatches(req.tells);
+    if (P.done && CW.doneLine) CW.doneLine(P.done);
+    P.done = null;
     say(`${req.year || ''} · question ${req.n + 1}`);
     P.mq = (req.milestones || []).slice();   // v1.72 (PrimPlay 15, 19): the stops before this question, in order
     paintBar();
     if (P.onrequest) P.onrequest(req);
+    if (CW.v175) CW.v175.request(req);   // v1.75: the record book (people, the war room, legacy) and the versions' answer
     showCurrent();
   }
   /* v1.72: a milestone's paper first, each with Continue; the question opens only after the last */
@@ -92,6 +95,7 @@
     if (!req) return;
     if (P.mq && P.mq.length && R) { showMilestone(showCurrent); return; }
     CW.Milestones.clear();
+    say(`${req.year || ''} · question ${req.n + 1}`);   // v1.74: the bar names the question again after the stops
     if (!R || req.i === undefined) { pregamePaper(req); return; }
     const r = R.requests[req.i];
     S.show({ run: 'live', y: r.year, s: S.screenFor(r), i: req.i });
@@ -99,6 +103,9 @@
   }
   function answer(v) {
     if (!P.req || P.waiting) return;
+    /* v1.74 (PrimPlay 55 p): the card's own confirmation, shown with the next paper ("Done: …") */
+    const o = typeof v === 'number' && (P.req.options || [])[v];
+    P.done = o && ['fork', 'ladder', 'roll', 'agenda', 'nuke', 'stance'].includes(P.req.kind) ? o.label : null;
     P.waiting = true;
     S.live = null;
     P.req = null;
@@ -112,15 +119,17 @@
     P.waiting = false; P.over = true; P.req = null; S.live = null;
     if (s.screen) DATA.runs.live = s.screen;
     P.summary = s;
+    if (CW.v175) CW.v175.done(s);   // v1.75 (PrimPlay 51): the end of the run's record
     dispatches([]);
     paintBar();
     const R = DATA.runs.live;
     const toMemory = () => {
       CW.Milestones.clear();
-      say(`The game is over: ${s.win.length} elections, the order in 1992: ${s.order92}.`);
+      say(`The game is over: ${s.win.length} elections, the order at the end: ${s.order92}.`);
+      if (R && CW.v175) { CW.v175.ending(); return; }   // v1.75 (PrimPlay 51 c): the end-of-run page, for every ending
       if (R) { const ys = S.years('live'); S.show({ run: 'live', y: ys[ys.length - 1], s: 'memory', i: null }); }
     };
-    P.mq = (s.milestones || []).slice();   // v1.72 (PrimPlay 15 e): the last stops, then the game's end
+    P.mq = CW.v175 ? CW.v175.stops(s.milestones) : (s.milestones || []).slice();   // v1.72 (PrimPlay 15 e): the last stops, then the game's end (v1.75: the nuclear ending's set piece before it)
     if (R && P.mq.length) showMilestone(toMemory); else toMemory();
   }
 
@@ -187,25 +196,38 @@
         for (const l of e.target.closest('fieldset').querySelectorAll('.cw-opt')) l.classList.toggle('sel', l.querySelector('input').checked);
       } }), h('span', { class: 'lab' }, h('b', {}, t), small ? h('small', {}, small) : null))));
     const namesState = h('small', { 'data-state': 'names' }, NAMES_OFF);
-    const doc = h('article', { class: 'cw cw-doc', 'data-screen': 'start', 'aria-label': 'A new game' },
-      h('p', { class: 'cw-label', style: 'margin:0' }, 'Cold War elections, 1948 to 1992'),
-      h('h1', { class: 'cw-h1' }, 'A new game'),
-      h('p', { class: 'cw-p' }, 'You are a kingmaker, not a candidate: you answer the President’s questions, back candidates at conventions and set standing orders. Every candidate is fictional. The game runs from 1948 to 1992.'),
-      lab('Where the game starts', h('select', { style: inputStyle, onchange: (e) => { f.preset = e.target.value; } }, PRESETS.map(([v, t]) => h('option', { value: v }, t)))),
-      lab('Game number (the same number plays the same game)', h('input', { type: 'number', min: 1, value: f.seed, style: inputStyle, oninput: (e) => { f.seed = Math.max(1, +e.target.value || 1); } })),
-      choice('p-chance', Object.assign(CHANCE.map(([v, t, small]) => [v, t, small]), { legend: 'Chance: how much luck moves events' }), f.contingency, (v) => { f.contingency = v; }),
-      choice('p-follow', Object.assign([['D', 'Follow the Democrats', 'their conventions, running mates and party reform come to you'], ['R', 'Follow the Republicans', 'theirs come to you'],
-        ['both', 'Follow both parties', 'about twice the nominating papers']], { legend: 'Follow one party' }), f.follow, (v) => { f.follow = v; }),
-      h('fieldset', { class: 'cw-ledger' }, h('legend', { class: 'cw-label' }, 'Names'),
-        h('label', { class: 'cw-opt cw-switch' }, h('input', { type: 'checkbox', role: 'switch', 'aria-checked': 'false', onchange: (e) => { f.names = e.target.checked; e.target.setAttribute('aria-checked', String(f.names)); namesState.textContent = f.names ? NAMES_ON : NAMES_OFF; } }),
-          h('span', { class: 'lab' }, h('b', {}, 'Name the nominees'), namesState))),
-      choice('p-view', Object.assign([['period', 'The period’s view', 'polls and estimates with their error, insiders’ judgments as words'], ['exact', 'Exact numbers (sandbox)', 'every estimate at its true value']], { legend: 'What you see' }), f.view, (v) => { f.view = v; }),
-      foot('', h('button', { type: 'button', class: 'cw-btn', 'data-needs': 'engine', disabled: !P.info, onclick: () => begin({ preset: f.preset, seed: f.seed, contingency: f.contingency, settings: { follow: f.follow, names: f.names, view: f.view } }) }, 'Start the game')),
-      h('details', { style: 'margin-top:14px' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:10px 0' }, 'Load a saved game'),
-        h('textarea', { id: 'p-loadtext', rows: 4, style: 'width:100%;box-sizing:border-box;font:13px/1.3 monospace', placeholder: 'Paste a saved game here, or open its file below.' }),
-        h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'A saved game’s file', onchange: async (e) => { const fl = e.target.files[0]; if (fl) $('p-loadtext').value = await fl.text(); } }),
-        foot('', h('button', { type: 'button', class: 'cw-btn ghost', 'data-needs': 'engine', disabled: !P.info, onclick: () => load($('p-loadtext').value) }, 'Load this game'))));
-    S.fill($('screen'), h('div', { class: 's-desk' }, h('div', { class: 's-main' }, doc)));
+    /* v1.74 (PrimPlay 55 a): at Wide the start screen is centred and uses the width: a title band, the settings in
+       columns, a short "how the game works" panel beside them, Start and Load at the foot; 700 and 480 px keep the column */
+    const sec = (...kids) => h('section', { class: 'p-start-sec' }, kids);
+    const doc = h('article', { class: 'cw cw-doc p-start', 'data-screen': 'start', 'aria-label': 'A new game' },
+      h('div', { class: 'p-start-band' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Cold War elections, 1948 to 1992'),
+        h('h1', { class: 'cw-h1' }, 'A new game'),
+        h('p', { class: 'cw-p' }, 'You are a kingmaker, not a candidate: you answer the President’s questions, back candidates at conventions and set standing orders. Every candidate is fictional. The game runs from 1948 to 1992.')),
+      h('div', { class: 'p-start-grid' },
+        sec(lab('Where the game starts', h('select', { style: inputStyle, onchange: (e) => { f.preset = e.target.value; } }, PRESETS.map(([v, t]) => h('option', { value: v }, t)))),
+          lab('Game number (the same number plays the same game)', h('input', { type: 'number', min: 1, value: f.seed, style: inputStyle, oninput: (e) => { f.seed = Math.max(1, +e.target.value || 1); } })),
+          choice('p-chance', Object.assign(CHANCE.map(([v, t, small]) => [v, t, small]), { legend: 'Chance: how much luck moves events' }), f.contingency, (v) => { f.contingency = v; })),
+        sec(choice('p-follow', Object.assign([['D', 'Follow the Democrats', 'their conventions, running mates and party reform come to you'], ['R', 'Follow the Republicans', 'theirs come to you'],
+          ['both', 'Follow both parties', 'about twice the nominating papers']], { legend: 'Follow one party' }), f.follow, (v) => { f.follow = v; }),
+          h('fieldset', { class: 'cw-ledger' }, h('legend', { class: 'cw-label' }, 'Names'),
+            h('label', { class: 'cw-opt cw-switch' }, h('input', { type: 'checkbox', role: 'switch', 'aria-checked': 'false', onchange: (e) => { f.names = e.target.checked; e.target.setAttribute('aria-checked', String(f.names)); namesState.textContent = f.names ? NAMES_ON : NAMES_OFF; } }),
+              h('span', { class: 'lab' }, h('b', {}, 'Name the nominees'), namesState)))),
+        sec(choice('p-view', Object.assign([['period', 'The period’s view', 'polls and estimates with their error, insiders’ judgments as words'], ['exact', 'Exact numbers (sandbox)', 'every estimate at its true value']], { legend: 'What you see' }), f.view, (v) => { f.view = v; }),
+          h('p', { class: 'cw-note' }, 'Text size: the A buttons in the bar above.')),
+        h('aside', { class: 'p-start-how', 'aria-label': 'How the game works' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'How the game works'),
+          h('ul', { class: 'cw-p' },
+            h('li', {}, h('b', {}, 'You are the kingmaker. '), 'There is no player character: you decide for the President and back candidates in the party you follow.'),
+            h('li', {}, h('b', {}, 'On the desk '), '(the left rail): the question in front of you, this year’s papers, and what is coming.'),
+            h('li', {}, h('b', {}, 'The paper '), '(the centre): each year opens with the morning paper; big moments get a page of their own.'),
+            h('li', {}, h('b', {}, 'At a glance '), '(the right rail): approval, the economy, Congress, the world, the sides close to acting.'),
+            h('li', {}, h('b', {}, 'Standing orders: '), 'a line you set once for a kind of decision; your staff answers by it and asks again only when conditions change.')))),
+      h('div', { class: 'p-start-foot' },
+        foot('', h('button', { type: 'button', class: 'cw-btn', 'data-needs': 'engine', disabled: !P.info, onclick: () => begin({ preset: f.preset, seed: f.seed, contingency: f.contingency, settings: { follow: f.follow, names: f.names, view: f.view } }) }, 'Start the game')),
+        h('details', { class: 'p-start-load' }, h('summary', { class: 'cw-btn ghost', style: 'display:inline-flex;align-items:center;cursor:pointer' }, 'Load a saved game'),
+          h('textarea', { id: 'p-loadtext', rows: 4, style: 'width:100%;box-sizing:border-box;font:13px/1.3 monospace;margin-top:8px', placeholder: 'Paste a saved game here, or open its file below.' }),
+          h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'A saved game’s file', onchange: async (e) => { const fl = e.target.files[0]; if (fl) $('p-loadtext').value = await fl.text(); } }),
+          foot('', h('button', { type: 'button', class: 'cw-btn ghost', 'data-needs': 'engine', disabled: !P.info, onclick: () => load($('p-loadtext').value) }, 'Load this game')))));
+    S.fill($('screen'), h('div', { class: 'p-startwrap' }, doc));
   }
 
   function begin(cfg) {
@@ -215,11 +237,38 @@
     P.waiting = true;
     P.b.play(cfg);
   }
-  function load(txt) {
+  /* v1.75 (Fix3 §7 item 1): every save carries the build it was made on; a save from before v1.74 (no stamp: v1.73 and
+     earlier saved none) is converted in the Worker first (the one-bill questions v1.74 added answered "push it", as the
+     older build did, its "push neither" answers kept as they were), and the loader says so plainly */
+  const BUILD = P.BUILD = 'v1.75';
+  const olderBuild = (b) => { if (!b) return true; const v = String(b).replace(/^v/, '').split('-')[0].split('.').map(Number); return v[0] < 1 || (v[0] === 1 && v[1] < 74); };
+  function loadNote(parts) {
+    const box = $('p-loadnote');
+    if (!box) return;
+    box.hidden = !parts;
+    S.fill(box, parts ? [h('p', { class: 'cw-label', style: 'margin:0' }, 'About this saved game'), parts,
+      h('button', { type: 'button', class: 'cw-btn ghost', style: 'margin-top:6px', onclick: () => { box.hidden = true; } }, 'Close')] : null);
+  }
+  function load(txt, asIs) {
     let sv;
     try { sv = JSON.parse(txt); } catch (e) { say('That is not a saved game.'); return; }
     if (!sv || !sv.preset || !Array.isArray(sv.answers)) { say('That is not a saved game.'); return; }
-    begin(sv);
+    const b = sv.build;
+    if (!asIs && olderBuild(b)) {
+      say('Converting a game saved on an earlier build…');
+      P.b.convert(sv).then((cv) => {
+        const n = ((cv && cv.converted) || {}).asks || 0;
+        loadNote([h('p', { class: 'cw-p', 'data-loadnote': 'converted' }, `This game was saved ${b ? 'on ' + b : 'before saves carried their build (v1.73 or earlier)'}. It now plays on ${BUILD}: `
+          + `${n === 0 ? 'no' : n} one-bill question${n === 1 ? '' : 's'} that build never asked ${n === 1 ? 'is' : 'are'} answered “push it”, as it did, and any “push neither” you chose keeps the meaning it had then. `
+          + `Your game is the same game. Saving it again stamps it ${BUILD}.`),
+          b ? null : h('p', { class: 'cw-p' }, 'Saved it on v1.74? ', h('button', { type: 'button', class: 'cw-btn ghost', onclick: () => { P.req = null; load(txt, true); } }, 'Load it as a v1.74 save'))]);
+        begin(Object.assign(cv, { hist_at: cv.answers.length }));
+      });
+      return;
+    }
+    loadNote(asIs && !b ? [h('p', { class: 'cw-p', 'data-loadnote': 'v174' }, `Loaded as a game saved on v1.74, as it is. Saving it again stamps it ${BUILD}.`)]
+      : b && b !== BUILD ? [h('p', { class: 'cw-p', 'data-loadnote': 'other' }, `This game was saved on ${b}; this page is ${BUILD}. It loads as it is${olderBuild(b) ? '' : ', but if the two builds differ in what they ask, it may part from your game'}.`)] : null);
+    begin(Object.assign(sv, { hist_at: sv.answers.length }));   // v1.75: the first question after the load carries the past years' files
   }
   P.begin = begin; P.load = load; P.connect = connect;
 

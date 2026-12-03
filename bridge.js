@@ -21,11 +21,14 @@ class CWBridge {
     if (m.type === "pass") return this.onpass && this.onpass(m.n, m.ms);
     if (m.type === "removal") return this.onremoval && this.onremoval(m.k, m.how);
     if (m.type === "saved") { const r = this._saved; this._saved = null; return r && r(m.save); }
+    if (m.type === "converted") { const r = this._conv; this._conv = null; return r && r(m.save); }   // v1.75: an old save
     if (m.type === "error") return this._err(m.message);
   }
   start(preset, seed, o = {}) { this.w.postMessage({ type: "start", preset, seed, text: !!o.text, answers: o.answers || [] }); }
   play(cfg) { this.w.postMessage({ type: "play", cfg }); }                 // v1.70 (P-6a): a live game
   remove(how) { this.w.postMessage({ type: "remove", how }); }              // v1.70: Remove the President
+  // v1.75 (Fix3 §7 item 1): a save from before v1.74, converted to this build (the single-bill asks answered "push it")
+  convert(cfg) { return new Promise((res) => { this._conv = res; this.w.postMessage({ type: "convert", cfg }); }); }
   answer(value) { this.w.postMessage({ type: "answer", value: value === undefined ? null : value }); }
   save() { return new Promise((res) => { this._saved = res; this.w.postMessage({ type: "save" }); }); }
   stop() { this.w.terminate(); }

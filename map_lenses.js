@@ -180,7 +180,9 @@
   };
   /* ---- v1.61 (Review_Decisions 4): the primaries, window by window: each state in its winner's ink (his wing's shade,
      his initials on the tile), a split delegation hatched with the split in its line; states not yet voted open */
-  L.primaries = (wins, byFid, tiles, shadeOf, winName) => {
+  /* v1.74 (Labor_Run_Notes §5): `clsOf(c)`, when given, colours each state by its winning candidate (so two candidates of
+     one wing are told apart) in place of the wing's shade; the legend names every candidate in the field with his wing */
+  L.primaries = (wins, byFid, tiles, shadeOf, winName, clsOf, field) => {
     const nm = Object.fromEntries(tiles.map((x) => [x.ab, x.name]));
     const cells = {}, seen = {};
     let splits = 0;
@@ -194,14 +196,16 @@
         seen[c.fid] = c;
         const sh = shadeOf(c) || 'MachD';
         const tot = Math.round(parts.reduce((a, [, n]) => a + n, 0));
-        cells[ab] = { cls: `t-pw t-pw-${sh}` + (split ? ' split' : ''), pat: split, v: CW.initials(c.name) + (split ? '+' : ''),
+        cells[ab] = { cls: (clsOf ? clsOf(c) : `t-pw t-pw-${sh}`) + (split ? ' split' : ''), pat: split, v: CW.initials(c.name) + (split ? '+' : ''),
           line: `${nm[ab]} · ${(winName && winName[w.n]) || 'window ' + (w.n + 1)} · won by ${c.name}` + (split
             ? ` · split delegation: ${parts.map(([f, n]) => `${(byFid[f] || {}).name || '?'} ${Math.round(n)}`).join(', ')}`
             : ` · all ${tot} delegates`) };
       }
     }
-    const legend = Object.values(seen).map((c) => ({ label: c.name, swatches: [{ cls: `t-pw t-pw-${shadeOf(c) || 'MachD'}`, v: CW.initials(c.name) }] }));
-    if (splits) legend.push({ label: 'Split delegation (hatched; initials of the winner, then +)', swatches: [{ cls: 't-pw t-pw-MachD split', pat: true, v: '+' }] });
+    const lg = clsOf && field ? field : Object.values(seen);
+    const legend = lg.map((c) => ({ label: clsOf ? `${c.name}${c.wing ? ' (' + CW.nm('wings', c.wing) + ')' : ''}` : c.name,
+      swatches: [{ cls: clsOf ? clsOf(c) : `t-pw t-pw-${shadeOf(c) || 'MachD'}`, v: CW.initials(c.name) }] }));
+    if (splits) legend.push({ label: 'Split delegation (hatched; initials of the winner, then +)', swatches: [{ cls: (clsOf ? 't-s2' : 't-pw t-pw-MachD') + ' split', pat: true, v: '+' }] });
     legend.push({ label: 'Not yet voted', swatches: [{ cls: 't-open', v: '' }] });
     return { cells, legend, note: 'Each state in the colour of the candidate who won the most of its delegates; the tile carries his initials.' };
   };

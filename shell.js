@@ -28,19 +28,32 @@
   S.view = (R, j) => (j === null || j === undefined ? null : R.views[j]);
   /* the masthead's President: the one sitting when the paper was asked (the recorder reads it), else the year's */
   S.ctxOf = (R, y, r) => { const c = Object.assign({}, S.ctx(R, y)); if (r && r.sit) Object.assign(c, { president: r.sit, term: r.sit.term }); return c; };
-  S.mast = (R, y, tab, r) => {
+  S.mastCtx = (R, y, r) => {
     const c = S.ctxOf(R, y, r);
     let pres = c.president, term = c.term, elect = null;
+    /* v1.74 (PrimPlay 55 g): on the game page a stop carries the President the engine had sitting at that point and the
+       President-elect from the night to the inauguration (ui/bridge/play.py stamps each stop; S.mastAt while it shows),
+       and a question asked after the inauguration reads the new year and the new President. The cause of the bug:
+       v1.72's rule below read `q.sitting` on the screen data, where the slice names the field `sit`, so it never fired,
+       and an election year's context is the snapshot taken after the count (the winner); the slice swaps in last year's
+       President only when last year is in the run, never for the first election. */
+    const at = R.id === 'live' ? S.mastAt : null;
+    const inaug = r && r.pl && r.pl.inaug;
+    if (at && at.sit) return { year: at.year || y, president: at.sit, term: at.sit.term, elect: at.elect && at.elect.name !== at.sit.name ? at.elect.name : null };
+    if (inaug) return { year: inaug, president: r.sit || pres, term: (r.sit || {}).term || term, elect: null };
     /* v1.72 (PrimPlay 15, 37's note): in a live game, from the election night until the inauguration the masthead keeps
        the sitting President and names the President-elect (the engine seats the winner at the count) */
     const n = R.id === 'live' && (R.nights || {})[String(y)];
     if (n && n.result) {
       const w = String(n.result[n.result.winner] || '').replace(/\s*\(.*$/, '');
-      const first = (R.requests.find((q) => q.year === y && q.sitting) || {}).sitting;
+      const fq = R.requests.find((q) => q.year === y && (q.sit || q.sitting));
+      const first = fq ? fq.sit || fq.sitting : null;
       if (first && w && w !== first.name) { elect = w; if (pres && pres.name === w) { pres = first; term = first.term || term; } }
     }
-    return CW.masthead({ year: y, president: pres, term, elect, tab: tab || 'Situation' });
+    return { year: y, president: pres, term, elect };
   };
+  S.mast = (R, y, tab, r) => CW.masthead(Object.assign(S.mastCtx(R, y, r), { tab: tab || 'Situation' }));
+  S.mastAt = null;
 
   /* P-4b: the old-line Republicans (Insurgency_Mirror_Probe option 3; R2 decisions, mirror 6), a display label only: in a
      year the Republicans lead on civil rights, the South's Republican House members show as old-line Republicans. The
@@ -149,6 +162,7 @@
     c.view = S.view(R, r.vi);
     c.prev = S.view(R, r.pvi);
     c.ctx = S.ctxOf(R, r.year, r);
+    if (r.pl && r.pl.inaug) c.year = r.pl.inaug;   // v1.74 (PrimPlay 55 m): the incoming term's question reads the new year
     c.actors = {};
     for (const [k, a] of Object.entries(r.actors || {})) c.actors[k] = { tier: a.tier, cells: a.cells.map(([m, s]) => ({ mark: MARKS[m], reason: R.strings[s] })) };
     /* v1.65 (decision 12): on the agenda's card each bill carries what it does, why it is on the list, who gains and
@@ -279,6 +293,18 @@
   }
   /* show(st): draw a state directly, without the hash (the checks visit every screen this way) */
   S.show = (st) => { Object.assign(state, { i: null, tab: null }, st); paint(); return root; };
+  /* v1.74 (PrimPlay 55 e): a paper that is not one of the run's screens (a milestone's: the newspaper, a set piece, a
+     result) drawn in the same frame as every screen: the desk's tray on one side, the glance on the other at Wide */
+  S.showDoc = (doc, y) => {
+    Object.assign(state, { y, s: 'paper', i: null, tab: null }, DATA.runs.live ? { run: 'live' } : {});
+    const R = S.run(state.run);
+    syncDrawer();
+    CW.closeSlip();
+    root.replaceChildren(h('div', { class: 's-desk' }, h('div', { class: 's-main' }, doc), tray(R, y)));
+    if (S.decorate) { try { S.decorate(root.firstChild, R, state); } catch (e) { console.error(e); } }
+    glossNow();
+    return root;
+  };
   function paint() {
     const R = S.run(state.run);
     syncDrawer();

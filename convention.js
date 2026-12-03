@@ -29,7 +29,9 @@
     const deals = (cv.events || []).filter((e) => e.kind === 'releases_delegates_exchange_vice').map((e) => e.data.rival);
     const pres = S.ctxOf(R, y, r).president || {};
     const st = { mine: null, show: 0, pick: (byFid[cv.nominee] ? cv.nominee : leader.fid), tokens: 2, spent: [] };
-    const steps = season ? season.windows.length + 1 : roll.length;
+    /* v1.74 (Labor_Run_Notes §5): a reformed party with no season on record never falls back to the brokers' ballots */
+    const rns = !!(cv.reformed && !season);
+    const steps = season ? season.windows.length + 1 : rns ? 0 : roll.length;
     /* v1.70 (P-6a): a live game's convention before it meets (its opening request): the field, the dossiers and the
        delegations only; nothing to replay yet, and the moves are the next papers' */
     const pending = cv.nominee === null || cv.nominee === undefined;
@@ -53,6 +55,7 @@
         c.name, st.mine === c.fid ? h('span', { class: 'cw-chip solid', style: 'margin-left:6px' }, 'Yours') : null, extra || null); };
 
     function headline() {
+      if (rns) return [`${nomName} won the primaries and caucuses`, 'The season’s window-by-window record did not reach this paper; the map shows what did.'];
       if (season) {
         if (st.show === 0) return ['Before the first contests', 'The press and the party’s insiders rank the field; the season decides it.'];
         if (st.show <= season.windows.length) {
@@ -62,7 +65,7 @@
           return [`${WIN_NAME[w.n] || 'Window ' + (w.n + 1)}: ${(byFid[lead[0]] || {}).name} leads with ${Math.round(lead[1])} delegates`,
             out.length ? `${listing(out)} ${out.length > 1 ? 'drop' : 'drops'} out.` : 'No one drops out.'];
         }
-        return [`${nomName} is the nominee: one confirming ballot`, cv.ballots > 1 ? `The season ended without a majority; the convention took ${cv.ballots} ballots.` :
+        return [`${nomName} wins the primaries and the nomination`, cv.ballots > 1 ? `The season ended without a majority; the convention took ${cv.ballots} ballots.` :
           'The rivals concede before the convention; the states still to vote follow the presumptive nominee.'];
       }
       if (st.show === 0) return ['Before the roll call', 'The first-ballot projection: a good guide to ballot 1. Deals and withdrawals reshuffle the rest.'];
@@ -152,12 +155,29 @@
           h('button', { type: 'button', class: 'cw-btn ghost', onclick: () => { st.mine = c.fid; st.tokens = 2; st.spent = []; draw(); } }, `Make ${c.name} yours`)) });
     }
 
+    /* v1.74 (Labor_Run_Notes §5): a reformed convention's board always shows the primaries map, never the controllers':
+       empty before the first contests, filling window by window, finished on "Skip to the nominee"; each state in its
+       winning candidate's colour (the nominee in his party's ink, the rest in ink tints by their place in the field), a
+       legend of every candidate's name with his wing. The cause of the old fallback: the map was drawn from the season
+       only once the player had stepped into it, and the board fell back to the brokers' map otherwise. */
+    const RANK_CLS = ['3', 's3', 's2', 's1'];
+    function candCls() {
+      const order = Object.keys(first || {}).sort((a, b) => (first[b] || 0) - (first[a] || 0));
+      const nom = cv.nominee !== null && cv.nominee !== undefined ? String(cv.nominee) : order[0];
+      const rank = {};
+      [nom].concat(order.filter((x) => x !== nom)).forEach((f, k) => { rank[f] = k; });
+      return (c) => { const k = rank[String(c.fid)]; return k === 0 ? `t-${CW.partyLetter ? CW.partyLetter(cv.party) : cv.party}3` : `t-${RANK_CLS[Math.min(3, k === undefined ? 3 : k)]}`; };
+    }
     function mapBox() {
-      if (season && st.show > 0 && season.windows.every((w) => w.st)) {   // v1.61: the primaries fill window by window
-        const shown = season.windows.slice(0, Math.min(st.show, season.windows.length));
-        const lz = CW.lens.primaries(shown, byFid, S.data.tiles, (c) => (WSH[c.wing] || '').replace('f-', ''), WIN_NAME);
-        return h('div', { class: 'cw-box', style: 'grid-column:1/-1' }, CW.tileMap(Object.assign({ tiles: S.data.tiles }, lz,
-          { title: 'Who won each state’s primary so far', info: (R.years[String(y)] || {}).info })));
+      if (cv.reformed) {
+        const ws = season ? season.windows.filter((w) => w.st) : [];
+        const shown = ws.slice(0, Math.min(st.show, ws.length));
+        const field = (cv.candidates || []).filter((c) => !season || (season.ip || []).length === 0 || (season.ip || []).map(String).includes(String(c.fid)) || ws.some((w) => Object.values(w.st).some((x) => String(x[0]) === String(c.fid))));
+        const lz = CW.lens.primaries(shown, byFid, S.data.tiles, (c) => (WSH[c.wing] || '').replace('f-', ''), WIN_NAME, candCls(), field.length ? field : cv.candidates || []);
+        const title = st.show >= steps && ws.length ? 'Who won each state’s primary' : st.show > 0 ? 'Who won each state’s primary so far' : 'The primaries: no state has voted yet';
+        return h('div', { class: 'cw-box', style: 'grid-column:1/-1', 'data-primap': '' }, CW.tileMap(Object.assign({ tiles: S.data.tiles }, lz,
+          { title, info: (R.years[String(y)] || {}).info })),
+          !ws.length ? h('p', { class: 'cw-note', style: 'margin:4px 0 0' }, 'The season’s state-by-state results come in when the convention ends.') : null);
       }
       const conv = { party: cv.party, year: cv.year, total: cv.total, needed: cv.needed, reformed: cv.reformed, dels: cv.dels.map(([ab, votes, ...controller]) => ({ ab, votes, controller, mv: (cv.mv || []).includes(ab) })) };
       const info = (R.years[String(y)] || {}).info;
@@ -171,27 +191,30 @@
       if (season) {
         if (st.show > 0 && st.show <= season.windows.length) { counts = season.windows[st.show - 1].alloc; ctitle = `Delegates won so far, ${cv.total} in all`; }
         else if (st.show > season.windows.length) { counts = cv.ballots > 1 && roll.length ? roll[roll.length - 1] : first; ctitle = cv.ballots > 1 ? `Ballot ${cv.ballots}` : 'The confirming ballot'; }
-      } else if (st.show > 0) { counts = roll[st.show - 1]; ctitle = `Ballot ${st.show} · ${cv.total} delegates`; }
+      } else if (rns) { counts = first; ctitle = `Delegates won in the primaries · ${cv.total} in all`; }
+      else if (st.show > 0) { counts = roll[st.show - 1]; ctitle = `Ballot ${st.show} · ${cv.total} delegates`; }
       else { counts = first; ctitle = `First-ballot projection · ${cv.total} delegates`; }
       const how = cv.reformed ? 'primaries and caucuses' : 'brokers and the unit rule';
       const seat = cv.incumbent ? 'the President running' : 'open seat';
       S.fill(root, S.mast(R, y, 'Situation', r),
         h('div', { class: 'cw-between', style: 'margin:0 0 6px' }, h('p', { class: 'cw-label', style: 'margin:0' }, `${CW.party(cv.party)} convention · ${seat} · ${how}`),
-          h('span', { class: 'cw-stamp', 'aria-hidden': 'true' }, season ? 'PRIMARIES' : 'ROLL CALL')),
+          h('span', { class: 'cw-stamp', 'aria-hidden': 'true' }, cv.reformed ? 'PRIMARIES' : 'ROLL CALL')),
         h('h1', { class: 'cw-h1', 'aria-live': 'polite' }, hl), h('p', { class: 'cw-p' }, sub),
         season ? [h('p', { class: 'cw-note', style: 'margin:0' }, h('span', { class: 'cw-label' }, 'The early standing '),
-          (season.ip || []).filter((f) => byFid[f]).map((f, k) => [k ? '  ' : '', `${k + 1}. `, nameBtn(f)])), strip()] : board(),
+          (season.ip || []).filter((f) => byFid[f]).map((f, k) => [k ? '  ' : '', `${k + 1}. `, nameBtn(f)])), strip()]
+          : rns ? h('p', { class: 'cw-note', style: 'margin:0' }, 'Chosen in primaries and caucuses: there was no brokers’ roll call.') : board(),
         counts && !pending ? tally(counts, ctitle) : null,
+        cv.reformed && !S.review ? mapBox() : null,   /* v1.74 (Labor_Run_Notes §5): after reform the primaries map is always in view */
         pending ? null : h('div', { class: 'cw-row', style: 'margin:8px 0 0' },
           h('button', { type: 'button', class: 'cw-btn', disabled: st.show >= steps, onclick: () => { st.show++; draw(); } },
             season ? (st.show >= season.windows.length ? 'The confirming ballot' : 'Next window') : 'Next ballot'),
           h('button', { type: 'button', class: 'cw-btn ghost', disabled: st.show >= steps, onclick: () => { st.show = steps; draw(); } }, 'Skip to the nominee'),
           h('button', { type: 'button', class: 'cw-btn ghost', disabled: st.show === 0, onclick: () => { st.show = 0; draw(); } }, 'Start again'),
-          h('span', { class: 'cw-note' }, season ? 'The season replays one window at a time.' : 'The roll call replays one ballot at a time.')),
+          h('span', { class: 'cw-note' }, season ? 'The season replays one window at a time.' : rns ? 'The season’s windows are not on record here.' : 'The roll call replays one ballot at a time.')),
         /* v1.73 (PrimPlay 18): on the game page the long parts of the board fold into a section the player opens */
         S.review ? h('div', { class: 's-boxes' }, pending ? null : beforeBox(), dossierBox(), mapBox())
           : [pending ? null : h('div', { class: 's-boxes' }, beforeBox()),
-            h('details', { class: 's-fold', 'data-fold': 'board' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:10px 0' }, 'The candidate’s dossier and the delegations'), h('div', { class: 's-boxes' }, dossierBox(), mapBox()))],
+            h('details', { class: 's-fold', 'data-fold': 'board' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:10px 0' }, cv.reformed ? 'The candidate’s dossier' : 'The candidate’s dossier and the delegations'), h('div', { class: 's-boxes' }, dossierBox(), cv.reformed ? null : mapBox()))],
         (cv.events || []).filter((e) => e.kind === 'southern_delegates_walk_out').map((e) => h('p', { class: 'cw-note', style: 'margin:10px 0 0' }, CW.clean(e.text))));
     }
     root._steps = steps;

@@ -5,6 +5,7 @@
 //                   {type:"answer", value}                         the page's answer to the open request
 //                   {type:"save"}
 //                   v1.70 (P-6a): {type:"play", cfg}   a live game: cfg {preset, seed, contingency, settings, answers, removals}
+//                   v1.75: {type:"convert", cfg}   a save from before v1.74, converted (play.convert) -> {type:"converted", save}
 //                   {type:"remove", how}                  Remove the President (resigns | incapacitated | dies), queued at
 //                                                         the open request; it takes effect at the next turn of the year
 //   worker -> page  {type:"ready", path, jspi, ms:{load, engine, total}, heapMB}
@@ -101,9 +102,17 @@ self.onmessage = async (e) => {
       if (!play) { py.runPython("import play"); play = py.globals.get("play"); }
       const c = m.cfg;
       lastSave = null;
-      game = { preset: c.preset, seed: c.seed | 0, text: false, live: true, cfg: { preset: c.preset, seed: c.seed | 0, contingency: c.contingency || 1, settings: c.settings || {} },
+      // v1.75 (Fix3 §7 item 1): every save stamped with this build; a converted save's answers under v1.73's rules kept
+      const cf = { preset: c.preset, seed: c.seed | 0, contingency: c.contingency || 1, settings: c.settings || {}, build: play.BUILD };
+      if (c.legacy) cf.legacy = c.legacy;
+      if (c.hist_at !== undefined && c.hist_at !== null) cf.hist_at = c.hist_at;   // v1.75: a loaded game's first question carries its past files
+      game = { preset: c.preset, seed: c.seed | 0, text: false, live: true, cfg: cf,
                answers: (c.answers || []).slice(), removals: (c.removals || []).slice(), hashes: [], resolve: null };
       return path === "jspi" ? await startPlayJspi() : playPass();
+    }
+    if (m.type === "convert") {   // v1.75: an old save, converted before it is played
+      if (!play) { py.runPython("import play"); play = py.globals.get("play"); }
+      return post({ type: "converted", save: JSON.parse(play.convert_json(JSON.stringify(m.cfg))) });
     }
     if (m.type === "remove") {
       if (!game || !game.live) throw new Error("no live game");

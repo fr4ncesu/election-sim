@@ -158,7 +158,10 @@
     const bills = (R.ev || []).filter((e) => e[0] >= from && e[0] <= to && (e[1] === 'bill_passed' || e[1] === 'bill_failed'));
     return h('section', { class: 's-sec', 'aria-label': 'Congress this term', 'data-section': 'bills' },
       h('h2', { class: 'cw-h2' }, 'Congress this term'),
-      bills.length ? h('ul', { class: 's-camp' }, bills.map((e) => h('li', { 'data-bill': e[1] }, h('span', { class: 'cw-data' }, e[0] + ' '), h('span', { class: 'cw-chip', style: 'margin-right:6px' }, e[1] === 'bill_passed' ? 'passed' : 'failed'), CW.sentence(S.plainVoc(e[4]) || 'A bill went to Congress'))))
+      bills.length ? h('ul', { class: 's-camp' }, bills.map((e) => h('li', { 'data-bill': e[1] }, h('span', { class: 'cw-data' }, e[0] + ' '), h('span', { class: 'cw-chip', style: 'margin-right:6px' }, e[1] === 'bill_passed' ? 'passed' : 'failed'),
+          /* v1.74 (PrimPlay 55 dd): a bill Congress took up without the President carries no backing of his */
+          (R.ev || []).some((x) => x[0] === e[0] && x[1] === 'congress_takes_up_without' && String(x[4]).includes(String(e[4]).split(' (')[0].replace(/^The /, '').split(' passed')[0].split(' failed')[0])) ? h('span', { class: 'cw-chip', style: 'margin-right:6px' }, 'Congress’s own: no push from the President') : null,
+          CW.sentence(S.plainVoc(e[4]) || 'A bill went to Congress'))))
         : h('p', { class: 'cw-note' }, 'No bill went to Congress this term.'),
       null);
   }

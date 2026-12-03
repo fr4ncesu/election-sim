@@ -12,7 +12,7 @@
     const n = R.nights[String(y)];
     const c = S.ctx(R, y);
     const night = CW.electionNight({ result: n.result, tiles: S.data.tiles, pollclose: S.data.pollclose, events: n.events,
-      ctx: { year: y, president: c.president, term: c.term } });
+      ctx: S.mastCtx ? S.mastCtx(R, y) : { year: y, president: c.president, term: c.term } });   // v1.74 (PrimPlay 55 g): the President-elect too
     night.dataset.screen = 'night';
     const ticket = (p) => {
       const t = n.tickets[p] || {};

@@ -59,92 +59,124 @@
   };
 
   /* ------------------------------------------------------------------------------------------ 45: the set pieces */
-  /* (3) why it matters, as precedent conditioned on the run, and (5) what to expect next, each line naming the engine
-     code that reads the event (`reader`, file:function; checked by probes/v1.73/sp_readers.py). Rule 8: "a law like
-     this one", never "the 1964 act". Rule 10's web check of the precedents: the build report §5. */
+  /* v1.74 (PrimPlay 55 n): every line here speaks from the game's date, in the period's voice: what Washington and the
+     country said and feared at the time, never what came after. The record's precedent for each kind (`record`) moved
+     out of play: it is shown only after the run, in the historian's ledger on the game's last page. The readers stay
+     listed for the check (probes/v1.73/sp_readers.py), not on screen as such. */
   const SP = {
-    civil: { why: 'In the record, a federal civil-rights law of this reach was the turning point of the civil-rights era: it ended legal segregation in public places and jobs, and it split the Democrats’ Southern wing from the national party for a generation.',
-      next: [['The freedom movement’s marches lose some of their urgency once the law is on the books.', 'coldwar/engine.py:Sim.tick'],
-        ['A voting-rights law becomes possible: the President’s list can now carry it.', 'coldwar/engine.py:Sim._agenda'],
-        ['The white South’s attachment to the national party comes under strain.', 'coldwar/voters.py:cue'],
-        ['Southern resistance through the states’ own laws loses ground.', 'coldwar/movements.py:mr_holds']],
-      wins: 'Black citizens, the freedom movement, the party’s liberals', loses: 'the Southern elite and the South’s committee chairmen' },
-    civil_fail: { why: 'In the record, civil-rights bills died for two decades in committee and on the Senate floor before one passed: each defeat was a lesson in where the votes were missing.',
-      next: [['The freedom movement keeps marching: its pressure stays high while the law is missing.', 'coldwar/engine.py:Sim.tick'],
+    civil: { why: 'Supporters call it the end of legal segregation in public places and on the job. Southern senators call it the death of their way of life, and some are already talking of leaving the party.',
+      next: [['The freedom movement’s leaders say the marches can ease now the law is on the books.', 'coldwar/engine.py:Sim.tick'],
+        ['A voting-rights bill is the movement’s next demand, and the President could take it up.', 'coldwar/engine.py:Sim._agenda'],
+        ['White Southern voters are angry, and party leaders fear they will not stay loyal.', 'coldwar/voters.py:cue'],
+        ['The Southern legislatures’ resistance laws are on weaker ground.', 'coldwar/movements.py:mr_holds']],
+      wins: 'Black citizens, the freedom movement, the party’s liberals', loses: 'the Southern elite and the South’s committee chairmen',
+      record: 'In the record, a federal civil-rights law of this reach ended legal segregation in public places and jobs, and split the Democrats’ Southern wing from the national party for a generation.' },
+    civil_fail: { why: 'Its backers say the votes were there and a handful of men blocked them. The South’s senators call it a victory for the Constitution as they read it.',
+      next: [['The freedom movement promises more marches until a law passes.', 'coldwar/engine.py:Sim.tick'],
         ['The bill can come back when the President’s bills next go to Congress, if it is still on his list.', 'coldwar/engine.py:Sim._agenda']],
-      wins: 'the Southern elite and the South’s committee chairmen', loses: 'Black citizens, the freedom movement, the President’s capital spent' },
-    voting: { why: 'In the record, a federal voting-rights law brought Black Southerners onto the rolls within a few years and remade Southern politics: the white South drifted to the Republicans as Black voters joined the Democrats.',
-      next: [['Black Southerners can vote: their bloc enters the electorate.', 'coldwar/voters.py:turnout'],
+      wins: 'the Southern elite and the South’s committee chairmen', loses: 'Black citizens, the freedom movement, the President’s capital spent',
+      record: 'In the record, civil-rights bills died for two decades in committee and on the Senate floor before one passed.' },
+    voting: { why: 'Its backers say Black Southerners will at last be able to vote. Southern politicians warn that every county courthouse in the region will change hands.',
+      next: [['Black Southerners can register and vote: a new electorate is coming.', 'coldwar/voters.py:turnout'],
         ['The law must be renewed, and Congress can strengthen or weaken it.', 'coldwar/law.py:vra_year'],
-        ['The movement’s mobilization eases further.', 'coldwar/engine.py:Sim.tick']],
-      wins: 'Black Southerners, the freedom movement', loses: 'the Southern elite' },
-    taft: { why: 'In the record, labor never won the repeal of the 1947 Taft-Hartley Act: the right-to-work clause it protected let the open shop spread across the South and the West.',
-      next: [['Organizing the South becomes easier for the unions.', 'coldwar/instb.py:th_changed'],
-        ['Union membership has room to grow again.', 'coldwar/engine.py:Sim._labor_weights']],
-      wins: 'the Labor center, union families', loses: 'business, the Southern elite' },
-    taft_fail: { why: 'In the record, the repeal of Taft-Hartley’s right-to-work clause died in the Senate in 1965–66 to a filibuster, though the House had passed it.',
+        ['The movement’s leaders say they can turn from the streets to the ballot box.', 'coldwar/engine.py:Sim.tick']],
+      wins: 'Black Southerners, the freedom movement', loses: 'the Southern elite',
+      record: 'In the record, a federal voting-rights law brought Black Southerners onto the rolls within a few years and remade Southern politics.' },
+    taft: { why: 'The unions call it the end of the open shop and a chance to organize the South. Business calls it a gift to union bosses.',
+      next: [['The unions say they will organize the South now.', 'coldwar/instb.py:th_changed'],
+        ['Labor’s leaders expect membership to grow again.', 'coldwar/engine.py:Sim._labor_weights']],
+      wins: 'the Labor center, union families', loses: 'business, the Southern elite',
+      record: 'In the record, labor never won the repeal of the 1947 act’s right-to-work clause.' },
+    taft_fail: { why: 'The unions call it a betrayal by senators they helped elect. Business calls it a defense of the worker’s right not to join.',
       next: [['The open shop holds where the states have chosen it.', 'coldwar/instb.py:th_changed'],
         ['The bill can come back when the President’s bills next go to Congress, if he still backs it.', 'coldwar/engine.py:Sim._agenda']],
-      wins: 'business, the Southern elite', loses: 'the Labor center' },
-    law: { why: 'In the record, the period’s landmark laws were rare: a few a decade, each the work of a broad majority and years of pressure.',
-      next: [['The law enters the record that the parties and the voters read in the next campaign.', 'coldwar/engine.py:Sim._enact']] },
-    law_fail: { why: 'In the record, most landmark bills failed several times before they passed.',
-      next: [['The bill can come back when the President’s bills next go to Congress, if it is still on his list.', 'coldwar/engine.py:Sim._agenda']] },
-    war_start: { why: 'In the record, sending ground troops turned a crisis into America’s war: casualties came home, the draft rose, and support at home fell as the losses mounted.',
-      next: [['The war’s losses wear down support at home year by year.', 'coldwar/world.py:resolve'],
-        ['Defense spending rises, and the President’s approval follows the war.', 'coldwar/world.py:crisis'],
-        ['A great power may enter if American forces near its border.', 'coldwar/world.py:crisis']] },
-    war_entry: { why: 'In the record, China’s entry into the Korean War in late 1950 turned a near victory into a long stalemate along a line near where the war began.',
-      next: [['The front stalls, and the war’s cost and losses climb.', 'coldwar/world.py:resolve'],
-        ['A wider war, even the nuclear threat, comes onto the desk.', 'coldwar/standing.py:nuclear_pick']] },
-    war_end: { why: 'In the record, how a war ended shaped the next decade: a stalemate settled, a defeat brought “who lost it” charges and limits on the next war.',
-      next: [['The war’s losses and its ending weigh on the next election.', 'coldwar/voters.py:cue'],
-        ['Defense spending comes down from its wartime height.', 'coldwar/world.py:crisis']] },
-    succession: { why: 'In the record, a President who came to office by succession governed under his predecessor’s mandate, and often won his own term on it.',
-      next: [['The new President brings his own positions to the desk’s choices.', 'coldwar/decide.py:chooser'],
-        ['His party may still name someone else at the next convention.', 'coldwar/people.py:succeed']] },
-    standoff: { why: 'In the record, the superpowers’ standoffs (Berlin twice, Cuba) were the moments the Cold War came closest to war.',
-      next: [['Tension between the superpowers moves, and with it the risk of the next crisis.', 'coldwar/world.py:summit']] },
-    soviet_bomb: { why: 'In the record, the Soviet atomic test of 1949 ended the American monopoly years before Washington expected, and fed the red scare at home.',
-      next: [['The red scare at home gains fuel.', 'coldwar/movements.py:scare_year'],
-        ['The Soviet arsenal grows, and with it the cost of any nuclear threat.', 'coldwar/world.py:nuclear_war_check']] },
-    sputnik: { why: 'In the record, the Soviet satellite of 1957 shook American confidence and brought a crash program in science and missiles.',
-      next: [['The charge of a missile gap becomes the out-party’s weapon.', 'coldwar/world.py:crisis']] },
-    demagogue: { why: 'In the record, a senator who made the hunt for subversives his own ruled the headlines for four years before the Senate censured him in 1954.',
-      next: [['The President’s approval bleeds while the demagogue is active.', 'coldwar/movements.py:_demagogue'],
-        ['His overreach can bring a censure vote to the desk.', 'coldwar/movements.py:_censure']] },
-    censure: { why: 'In the record, the Senate’s censure of 1954 ended the demagogue’s power within months, and the scare faded with him.',
-      next: [['The red scare falls and stays down for years.', 'coldwar/movements.py:scare_year']] },
-    court: { why: 'In the record, the Supreme Court’s school ruling of 1954 struck down legal segregation and set off the South’s massive resistance.',
-      next: [['Southern legislatures answer with resistance laws.', 'coldwar/movements.py:mr_holds'],
-        ['The freedom movement gains its legal footing.', 'coldwar/engine.py:Sim.tick']] },
-    resistance: { why: 'In the record, the South’s massive resistance closed schools and stalled desegregation for a decade, until federal law and courts broke it.',
-      next: [['Desegregation stalls until federal power or a new law breaks the resistance.', 'coldwar/movements.py:mr_holds']] },
-    south_leaves: { why: 'In the record, white Southern voters began leaving the Democrats when a Democratic President put federal power behind civil rights; the South turned Republican over the next three decades.',
-      next: [['The white South’s attachment to the Democrats weakens election by election.', 'coldwar/voters.py:cue']] },
-    party_civil: { why: 'In the record, the parties traded places on civil rights in the 1960s; here the President’s push moves the party image the other way.',
-      next: [['Black voters’ and the white South’s loyalties follow the parties’ new places.', 'coldwar/voters.py:cue']] },
-    order_crisis: { why: 'In the record, the crisis of the 1970s broke the postwar settlement: inflation, falling profits and strikes, until a new order was fought out.',
-      next: [['A new settlement is fought over: whoever wins it rules for a generation.', 'coldwar/orders.py:install'],
-        ['Business and labor each mobilize for the fight.', 'coldwar/response.py:install_ending']] },
-    order_new: { why: 'In the record, a new order (the New Deal of the 1930s, the market order of the 1980s) set the terms both parties fought within for decades.',
-      next: [['Both parties now run within the new settlement, or against it at their cost.', 'coldwar/orders.py:install']] },
-    reform: { why: 'In the record, the Democrats’ reform after 1968 moved the choice of nominees from the brokers to primaries and caucuses, and outsiders began to win.',
-      next: [['From now on the party’s nominee is chosen in primaries and caucuses.', 'coldwar/people.py:succeed']] },
-    oil: { why: 'In the record, the oil shocks of 1973 and 1979 quadrupled prices and brought inflation and recession together.',
-      next: [['Prices and the slump weigh on the President’s party.', 'coldwar/world.py:oil']] },
-    debt: { why: 'In the record, the debt crisis of 1982 threatened the largest banks and set off a decade of rescues.',
-      next: [['The banks’ losses and the rescue weigh on the economy.', 'coldwar/fin.py:debt_year']] },
-    scandal: { why: 'In the record, the abuse-of-power scandal of 1972–74 brought down a President and led Congress to rein in the agencies.',
-      next: [['Trust in government falls, and the President’s party pays.', 'coldwar/voters.py:cue']] },
-    nuclear: { why: 'No President in the record used nuclear weapons after 1945; the taboo held through every crisis.',
-      next: [['General war with the Soviet Union becomes possible, and its risk is rolled at once.', 'coldwar/world.py:nuclear_war_check']] },
-    tier_veto: { why: 'In the record, the groups that held a veto over the settlement were the ones no President could govern against.',
-      next: [['Its weight now counts in full whenever the order is contested.', 'coldwar/contest.py:forces']] },
-    third: { why: 'In the record, third tickets (1948’s two, 1968’s, 1980’s and 1992’s) drew from one major party’s base and could swing the result.',
-      next: [['The third ticket draws votes from the blocs that back its cause.', 'coldwar/voters.py:cue']] },
-    china: { why: 'In the record, the Communist victory in China in 1949 set off a “who lost China” fight in Washington.',
-      next: [['China’s line toward Moscow and Washington becomes a question on the desk.', 'coldwar/uscn.py:recognize']] },
+      wins: 'business, the Southern elite', loses: 'the Labor center',
+      record: 'In the record, the repeal of the right-to-work clause passed the House and died in the Senate to a filibuster.' },
+    law: { why: 'Its backers call it the most important law of this Congress; its critics say Washington has reached too far.',
+      next: [['Both parties will run on it, for or against, in the next campaign.', 'coldwar/engine.py:Sim._enact']],
+      record: 'In the record, the period’s landmark laws were rare: a few a decade, each the work of a broad majority and years of pressure.' },
+    law_fail: { why: 'Its backers say they will be back; its enemies say Congress has spoken.',
+      next: [['The bill can come back when the President’s bills next go to Congress, if it is still on his list.', 'coldwar/engine.py:Sim._agenda']],
+      record: 'In the record, most landmark bills failed several times before they passed.' },
+    war_start: { why: 'The President says the line must be held here or it will not be held anywhere. Families ask how long, and how many.',
+      next: [['Every casualty list will be read at home; support lasts as long as the country believes the war can be won.', 'coldwar/world.py:resolve'],
+        ['Defense spending rises, and the President’s standing now rides on the war.', 'coldwar/world.py:crisis'],
+        ['The generals warn that a push toward a great power’s border could bring it in.', 'coldwar/world.py:crisis']],
+      record: 'In the record, sending ground troops turned a crisis into America’s war: casualties came home and support fell as the losses mounted.' },
+    war_entry: { why: 'A war that looked nearly won is a new war now. The generals ask for more troops; some ask to strike across the border.',
+      next: [['The front will stall, and the cost and the losses climb.', 'coldwar/world.py:resolve'],
+        ['A wider war, even the nuclear threat, is being argued over in Washington.', 'coldwar/standing.py:nuclear_pick']],
+      record: 'In the record, a great power’s entry into the Korean War turned a near victory into a long stalemate.' },
+    war_end: { why: 'Some call it peace with honor, others a peace bought too dear. Everyone asks what the war was for.',
+      next: [['The war and its ending will weigh on the next election.', 'coldwar/voters.py:cue'],
+        ['Defense spending will come down from its wartime height.', 'coldwar/world.py:crisis']],
+      record: 'In the record, how a war ended shaped the next decade: a stalemate settled, a defeat brought “who lost it” charges.' },
+    succession: { why: 'The country is in shock. The new President promises to carry on, and every faction in Washington is already measuring him.',
+      next: [['The new President brings his own convictions to the decisions on the desk.', 'coldwar/decide.py:chooser'],
+        ['His party may still name someone else at the next convention.', 'coldwar/people.py:succeed']],
+      record: 'In the record, a President who came to office by succession governed under his predecessor’s mandate, and often won a term of his own.' },
+    standoff: { why: 'For days the world waits on two men. The President’s advisers split between showing strength and leaving the other side a way out.',
+      next: [['Tension between the powers moves, and with it the risk of the next crisis.', 'coldwar/world.py:summit']],
+      record: 'In the record, the superpowers’ standoffs over Berlin and Cuba were the moments the Cold War came closest to war.' },
+    soviet_bomb: { why: 'Washington’s monopoly is over, years before officials said it would be. The Pentagon asks how long until Moscow can reach American cities; Congress asks who let the secret out.',
+      next: [['The hunt for spies at home will grow louder.', 'coldwar/movements.py:scare_year'],
+        ['Moscow will build more bombs, and every threat Washington makes now carries a greater risk.', 'coldwar/world.py:nuclear_war_check']],
+      record: 'In the record, the Soviet atomic test of 1949 ended the American monopoly years before Washington expected, and fed the red scare.' },
+    sputnik: { why: 'A Soviet moon circles the earth, and Americans ask how Moscow got there first. Senators speak of a missile gap.',
+      next: [['The out-party has its charge: the administration let Moscow get ahead.', 'coldwar/world.py:crisis']],
+      record: 'In the record, the Soviet satellite of 1957 shook American confidence and brought a crash program in science and missiles.' },
+    demagogue: { why: 'A senator with a list of names has the country’s attention. His friends call him a patriot; his enemies, a bully who smears the innocent. Few in Washington dare cross him.',
+      next: [['The President’s standing suffers while the senator holds the headlines.', 'coldwar/movements.py:_demagogue'],
+        ['If he overreaches, the Senate may move to censure him.', 'coldwar/movements.py:_censure']],
+      record: 'In the record, a senator who made the hunt for subversives his own ruled the headlines for four years before the Senate censured him in 1954.' },
+    censure: { why: 'The Senate has rebuked one of its own. His defenders cry betrayal; most of the country seems relieved.',
+      next: [['The scare loses its loudest voice, and Washington breathes easier.', 'coldwar/movements.py:scare_year']],
+      record: 'In the record, the Senate’s censure of 1954 ended the demagogue’s power within months, and the scare faded with him.' },
+    court: { why: 'The Court says separate schools are not equal. Black parents call it a second emancipation; Southern governors vow to resist.',
+      next: [['Southern legislatures are drafting laws to stop it.', 'coldwar/movements.py:mr_holds'],
+        ['The freedom movement has the law on its side now.', 'coldwar/engine.py:Sim.tick']],
+      record: 'In the record, the Supreme Court’s school ruling of 1954 struck down legal segregation and set off the South’s massive resistance.' },
+    resistance: { why: 'Southern legislatures close schools rather than open them to Black children. The ruling stands on paper; in the South it stands still.',
+      next: [['Desegregation waits until federal power or a new law breaks the resistance.', 'coldwar/movements.py:mr_holds']],
+      record: 'In the record, the South’s massive resistance closed schools and stalled desegregation for a decade.' },
+    south_leaves: { why: 'Southern politicians say the national party has turned its back on them. Some talk openly of a new home among the Republicans.',
+      next: [['The white South’s loyalty to the Democrats is weakening, election by election.', 'coldwar/voters.py:cue']],
+      record: 'In the record, white Southern voters began leaving the Democrats when a Democratic President put federal power behind civil rights.' },
+    party_civil: { why: 'The President’s party has taken up civil rights; the other party’s Southern wing is closing ranks.',
+      next: [['Black voters and the white South are rethinking which party is theirs.', 'coldwar/voters.py:cue']],
+      record: 'In the record, the parties traded places on civil rights in the 1960s; in this run the move went the other way.' },
+    order_crisis: { why: 'Profits are down, prices are up and the old bargain between business and labor no longer holds. Each side blames the other; the economists cannot agree on a cure.',
+      next: [['A fight over a new settlement is coming, and whoever wins it will set the rules for years.', 'coldwar/orders.py:install'],
+        ['Business and labor are both organizing for it.', 'coldwar/response.py:install_ending']],
+      record: 'In the record, the crisis of the 1970s broke the postwar settlement until a new order was fought out.' },
+    order_new: { why: 'A new settlement is in place. Its winners call it a fresh start; its losers say the country has been handed to the other side.',
+      next: [['Both parties will now have to run within the new rules, or against them.', 'coldwar/orders.py:install']],
+      record: 'In the record, a new order (the New Deal of the 1930s, the market order of the 1980s) set the terms both parties fought within for decades.' },
+    reform: { why: 'The party’s reformers have won: primary voters, not the bosses, will choose the nominee. The old hands warn of chaos and of nominees who cannot win.',
+      next: [['From now on the party’s nominee is chosen in primaries and caucuses.', 'coldwar/people.py:succeed']],
+      record: 'In the record, the Democrats’ reform after 1968 moved the choice of nominees from the brokers to primaries and caucuses.' },
+    oil: { why: 'The oil states have taken their fields and cut supply. Lines form at the pumps; prices jump; the President is asked what he will do.',
+      next: [['Prices and a slump are coming, and the President’s party will be blamed.', 'coldwar/world.py:oil']],
+      record: 'In the record, the oil shocks of 1973 and 1979 quadrupled prices and brought inflation and recession together.' },
+    debt: { why: 'A borrower country cannot pay, and the largest banks hold its debts. Wall Street asks Washington for a rescue.',
+      next: [['The banks’ losses and the rescue will weigh on the economy.', 'coldwar/fin.py:debt_year']],
+      record: 'In the record, the debt crisis of 1982 threatened the largest banks and set off a decade of rescues.' },
+    scandal: { why: 'The papers are full of it, and Congress is asking what the President knew and when.',
+      next: [['Trust in government is falling, and the President’s party will pay.', 'coldwar/voters.py:cue']],
+      record: 'In the record, the abuse-of-power scandal of 1972–74 brought down a President and led Congress to rein in the agencies.' },
+    nuclear: { why: 'The taboo kept since the war against Japan is broken. Allies recoil; the world waits to see what Moscow does.',
+      next: [['General war with the Soviet Union may come now.', 'coldwar/world.py:nuclear_war_check']],
+      record: 'No President in the record used nuclear weapons after 1945; the taboo held through every crisis.' },
+    tier_veto: { why: 'In Washington, everyone now knows whose consent the big decisions need.',
+      next: [['Its weight now counts in full whenever the settlement is contested.', 'coldwar/contest.py:forces']],
+      record: 'In the record, the groups that held a veto over the settlement were the ones no President could govern against.' },
+    third: { wins: 'the ticket’s cause, now on the ballot', loses: 'the major party whose voters it draws away',
+      why: 'A third ticket is in the race. The major parties’ strategists are counting which of them it will hurt more.',
+      next: [['The third ticket will draw votes from the voters who share its cause.', 'coldwar/voters.py:cue']],
+      record: 'In the record, third tickets (two in 1948, one each in 1968, 1980 and 1992) drew from one major party’s base and could swing the result.' },
+    china: { why: 'China has a Communist government. In Washington the question is already “who lost China?”',
+      next: [['China’s line toward Moscow and Washington will come to the President’s desk.', 'coldwar/uscn.py:recognize']],
+      record: 'In the record, the Communist victory in China in 1949 set off a “who lost China” fight in Washington.' },
   };
   const SPK = {   // the set piece's text by event kind (one a line: rule 16's scanner reads each line's literals)
     southern_delegates_walk_out: 'third',
@@ -251,10 +283,20 @@
     return { box, b, where: !passed ? (v.committee === 'died' ? 'in committee, where the chairmen bottled it up' : v.houseFail ? 'on the House floor' : v.filibuster ? 'in the Senate, to a filibuster' : 'in the Senate') : null };
   }
   /* (2) for any other event: the steps that led here (the run's own chronicle in the same field, the years before) */
-  function stepsBefore(R, e) {
+  function stepsBefore(R, e, quiet) {
     const cat = ((R.ev || []).find((x) => x[1] === e.kind) || [])[2];
     const prior = (R.ev || []).filter((x) => x[0] <= e.year && x[0] >= e.year - 4 && x[2] === cat && x[4] !== e.text && x[3] >= 2).slice(-4);
-    return prior.length ? h('ul', { class: 'cw-p', style: 'margin:2px 0 0;padding-left:1.1em' }, prior.map((x) => h('li', {}, `${x[0]}: ${sent(x[4])}`))) : h('p', { class: 'cw-note' }, 'It came without warning in the chronicle.');
+    return prior.length ? h('ul', { class: 'cw-p', style: 'margin:2px 0 0;padding-left:1.1em', 'data-chronicle': '' }, prior.map((x) => h('li', {}, `${x[0]}: ${sent(x[4])}`))) : quiet ? null : h('p', { class: 'cw-note', 'data-fallback': '' }, 'It came without warning in the chronicle.');
+  }
+  /* v1.74 (PrimPlay 55 f): "how it came to this" draws first on the trigger's own conditions in words (the bridge's
+     news.fight; a third ticket's cause; a tier's rule; the oath's circumstances), then on the run's chronicle; "without
+     warning" only when neither has anything */
+  function trigger(R, m, e) {
+    const lines = (m.fight || []).concat(m.kind === 'third' ? [] : (m.why || {}).lines || []).concat(m.rule && m.rule.rule ? [m.rule.rule] : [])
+      .concat(m.trig || []);
+    const before = stepsBefore(R, e, true);
+    if (!lines.length && !before) return h('p', { class: 'cw-note', 'data-fallback': '' }, 'It came without warning in the chronicle.');
+    return h('div', {}, lines.length ? h('ul', { class: 'cw-p', style: 'margin:2px 0 0;padding-left:1.1em', 'data-trigger': '' }, lines.map((t) => h('li', {}, sent(t)))) : null, before);
   }
   /* (4) the sides that moved a step this year (the reading's rungs against last year's) */
   function sidesMoved(R, y) {
@@ -266,7 +308,14 @@
     const y = e.year || m.year, key = spKey(e) || 'law', T = SP[key] || SP.law;
     const isLaw = e.kind === 'bill_passed' || e.kind === 'bill_failed';
     const failed = e.kind === 'bill_failed';
-    const title = isLaw ? `${(e.data || {}).name || 'The bill'} ${failed ? 'is defeated' : 'becomes law'}` : sent(e.text).replace(/\.$/, '');
+    /* v1.74 (55 w): the banner is the story's first clause, the lead adds the rest; where there is no rest, the lead is
+       the first line of what the country is saying, so no sentence prints twice */
+    const fullT = sent(e.text).replace(/\.$/, ''), cut = fullT.split(/[;:]\s/)[0];
+    const title = isLaw ? `${(e.data || {}).name || 'The bill'} ${failed ? 'is defeated' : 'becomes law'}` : cut;
+    const why1 = String(T.why || '').split(/(?<=\.)\s/);
+    const leadOwn = isLaw || cut.length < fullT.length - 3;
+    const leadText = leadOwn ? sent(e.text) : `${y}. ${why1[0] || ''}`;
+    const whyText = leadOwn ? T.why : why1.slice(1).join(' ') || T.why;
     const fight = isLaw ? lawFight(R, y, e) : null;
     const st = fight && fight.b ? { gains: fight.b.gains, loses: fight.b.loses } : {};
     const wins = isLaw ? (failed ? st.loses : st.gains) : null, loses = isLaw ? (failed ? st.gains : st.loses) : null;
@@ -274,10 +323,10 @@
     const ans = m.answered && m.answered.answer ? `Your answer: ${clean(m.answered.answer)}.` : null;
     return art('setpiece', 'A turning point',
       ...headOf(R, y, LAB.setpiece, title, failed ? 'DEFEATED' : 'TURNING POINT'),
-      h('p', { class: 'cw-p cw-lead', 'data-part': 'lead' }, sent(e.text)), ans ? h('p', { class: 'cw-label' }, ans) : null,
+      h('p', { class: 'cw-p cw-lead', 'data-part': 'lead' }, leadText), ans ? h('p', { class: 'cw-label' }, ans) : null,
       extra || null,
-      h('h3', {}, isLaw ? 'The fight' : 'How it came to this'), h('div', { 'data-part': 'fight' }, fight ? fight.box : stepsBefore(R, e)),
-      h('h3', {}, 'Why it matters'), h('p', { class: 'cw-p', 'data-part': 'why' }, T.why),
+      h('h3', {}, isLaw ? 'The fight' : 'How it came to this'), h('div', { 'data-part': 'fight' }, fight ? fight.box : trigger(R, m, e)),
+      h('h3', {}, 'Why it matters'), h('p', { class: 'cw-p', 'data-part': 'why' }, whyText),
       h('h3', {}, 'Who wins and who loses'), h('div', { 'data-part': 'sides' },
         h('p', { class: 'cw-p', style: 'margin:0' }, h('b', {}, 'Wins: '), (wins && wins.length ? CW.sentence((Array.isArray(wins) ? wins : [wins]).map(plainGroup).join(', ')) : T.wins ? sent(T.wins) : 'No side clearly.')),
         h('p', { class: 'cw-p', style: 'margin:2px 0 0' }, h('b', {}, 'Loses: '), (loses && loses.length ? CW.sentence((Array.isArray(loses) ? loses : [loses]).map(plainGroup).join(', ')) : T.loses ? sent(T.loses) : 'No side clearly.')),
@@ -298,9 +347,10 @@
     const ex = v.exact || {}, pex = pv.exact || {};
     return h('div', { class: 'p-strip', 'data-part': 'numbers', role: 'group', 'aria-label': 'The numbers' },
       cell('Approval', `${v.estimate.approval.value} ±${v.estimate.approval.band}${arrow(v.estimate.approval.value, pv.estimate && pv.estimate.approval.value, '↑', '↓')}`),
-      cell('Unemployment', `${(+ex.unemployment).toFixed(1)}%${arrow(ex.unemployment, pex.unemployment, '↑', '↓')}`),
-      cell('Inflation', `${(+ex.inflation).toFixed(1)}%${arrow(ex.inflation, pex.inflation, '↑', '↓')}`),
-      cell('Growth', `${(+ex.growth).toFixed(1)}%${arrow(ex.growth, pex.growth, '↑', '↓')}`),
+      /* v1.74 (PrimPlay 55 b): the economy in full phrases, the rail's words */
+      cell('Prices', `up ${(+ex.inflation).toFixed(1)}% a year${arrow(ex.inflation, pex.inflation, '↑', '↓')}`),
+      cell('Jobs', `${(+ex.unemployment).toFixed(1)}% out of work${arrow(ex.unemployment, pex.unemployment, '↑', '↓')}`),
+      cell('Growth', `growth ${(+ex.growth).toFixed(1)}%${arrow(ex.growth, pex.growth, '↑', '↓')}`),
       cell('Tension', v.words.tension + (pv.words && pv.words.tension !== v.words.tension ? ` (was ${pv.words.tension})` : '')),
       cell('The order', v.words.order), cell('Capital’s mood', v.words.capital));
   }
@@ -308,32 +358,58 @@
   M.PAPERS.paper = (R, m) => {
     const y = m.year;
     (PLAY().papers = PLAY().papers || {})[y] = m;
-    const evs = (m.events || []).filter((e) => !SKIP.has(e.kind) && e.text).sort((a, b) => (b.impact || 0) - (a.impact || 0));
-    const yoursIdx = new Set((m.yours || []).map((e) => e.text));
-    const top = evs[0], front = evs.slice(1, 4), rest = evs.slice(4).filter((e) => !yoursIdx.has(e.text));
+    /* v1.74 (PrimPlay 55 cc): a covert action never prints while it is secret: its public form (the theater's outcome
+       without the covert clause) prints instead, or nothing, and the action goes to the eyes-only briefing below; every
+       theater story says where the theater now stands. (p): a story that records your own answer leads the page. */
+    const cov = new Map((m.covert || []).map((c) => [c.text, c]));
+    const pubText = (e) => (cov.has(e.text) ? cov.get(e.text).pub : e.text);
+    const thStat = m.theaters || {};
+    const withStatus = (t) => { const k = Object.keys(thStat).find((n) => String(t).includes(n)); return k && thStat[k] && !/prevails|holds|wins|falls|ends/i.test(t) ? `${String(t).replace(/\.$/, '')}. Where it stands now: ${thStat[k]}.` : t; };
+    const evs = (m.events || []).filter((e) => !SKIP.has(e.kind) && e.text && pubText(e)).map((e) => Object.assign({}, e, { text: withStatus(pubText(e)) }))
+      .sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0) || (b.impact || 0) - (a.impact || 0));
+    const yoursIdx = new Set((m.yours || []).map((e) => pubText(e)));
+    const top = evs[0], notYours = evs.slice(1).filter((e) => !yoursIdx.has(e.text)), front = notYours.slice(0, 3), rest = notYours.slice(3);   // v1.74 (55 w): a story prints once
     const big = rest.filter((e) => (e.impact || 0) >= 4), small = rest.filter((e) => (e.impact || 0) < 4);
-    const tells = (PLAY().req && PLAY().req.tells) || [];
+    /* the desk's dispatches belong to the latest paper only (a paper printed for a year already run carries none), and
+       they are the staff's, not the press's: v1.74 (55 aa, cc) */
+    const latest = !PLAY().req || (m.year >= (PLAY().req.year || 0));
+    const tells = latest ? ((PLAY().req && PLAY().req.tells) || []) : [];
     return art('paper', 'The morning paper',
       S.mast(R, y, 'Situation'),
       h('div', { class: 'cw-between' }, h('p', { class: 'cw-label', style: 'margin:0' }, `The morning paper · New Year, ${y}`), h('span', { class: 'cw-stamp' }, 'EXTRA')),
-      top ? h('h1', { class: 'cw-h1 p-banner', 'data-part': 'banner' }, sent(top.text).replace(/\.$/, '')) : h('h1', { class: 'cw-h1 p-banner' }, `A quiet year ends; ${y} begins`),
-      front.length ? h('div', { class: 'p-cols', 'data-part': 'front' }, front.map((e) => h('div', { class: 'p-clip' }, h('p', { class: 'cw-p', style: 'margin:0' }, sent(e.text))))) : null,
+      top ? h('h1', { class: 'cw-h1 p-banner', 'data-part': 'banner', 'data-story': '' }, sent(top.text).replace(/\.$/, '')) : h('h1', { class: 'cw-h1 p-banner' }, `A quiet year ends; ${y} begins`),
+      front.length ? h('div', { class: 'p-cols', 'data-part': 'front' }, front.map((e) => h('div', { class: 'p-clip' }, h('p', { class: 'cw-p', style: 'margin:0', 'data-story': '' }, sent(e.text))))) : null,
       h('h2', { class: 'cw-h2', style: 'margin-top:14px' }, 'What came of your decisions'),
-      h('div', { 'data-part': 'yours' }, (m.yours || []).length ? m.yours.map((e) => {
-        const t = tone(e.text), by = e.by || {};
-        return h('div', { class: 'p-clip', 'data-yours': '' }, h('p', { class: 'cw-p', style: 'margin:0' }, sent(e.text), t ? h('span', { class: t === 'good news' ? 'good' : 'bad' }, t) : null),
-          h('p', { class: 'cw-note', style: 'margin:2px 0 0' }, by.desk ? 'Your staff decided it under your standing order.' : `It follows from your answer in ${by.year}: ${clean(by.answer)}.`));
+      h('div', { 'data-part': 'yours' }, (m.yours || []).filter((e) => pubText(e)).length ? m.yours.filter((e) => pubText(e)).map((e) => {
+        /* v1.74 (55 o, the single paper's interim): the story carries a "Follows your …" tag, and good or bad news for the
+           President is marked on the story itself: a ▲ or ▼ by it and the outline's tint, so it reads without colour;
+           (t): "you" only for your own answers, "your staff" for the desk under your standing order */
+        const t = tone(pubText(e)), by = e.by || {};
+        const tag = by.desk ? 'Follows your standing order: your staff decided it' : `Follows your ${by.year} answer: ${clean(by.answer)}`;
+        return h('div', { class: 'p-clip p-tag ' + (t === 'good news' ? 'p-good' : t === 'bad news' ? 'p-bad' : ''), 'data-yours': '', 'data-tone': t || '' },
+          h('p', { class: 'p-tagline', style: 'margin:0' }, t ? h('span', { class: 'p-mark', 'aria-label': t }, t === 'good news' ? '▲' : '▼') : null, ' ', tag),
+          h('p', { class: 'cw-p', style: 'margin:2px 0 0', 'data-story': '' }, sent(withStatus(pubText(e))), t ? h('span', { class: t === 'good news' ? 'good' : 'bad' }, t === 'good news' ? 'good news for the President' : 'bad news for the President') : null));
       }) : h('p', { class: 'cw-note' }, 'Nothing you decided came to a head since the last paper.'),
       (m.lines || []).map((l) => h('p', { class: 'cw-p p-clip', 'data-linechange': '' }, `The President changes his ${l.family}: from “${l.was}” to “${l.stance}”${l.adapting ? ', after conditions changed' : ', with nothing new to point to'}.`))),
       strip(R, y),
       (m.rungs || []).length ? h('div', { 'data-part': 'stand' }, h('h2', { class: 'cw-h2' }, 'Where they stand'),
         m.rungs.map((r) => h('p', { class: 'cw-p p-clip' }, `${r.side} ${r.does} (it ${CW.word('rungs', r.was)} a year ago).`))) : null,
       (m.moods || []).length ? h('p', { class: 'cw-note', 'data-part': 'moods' }, m.moods.map((x) => `${x.side}: ${x.word}.`).join(' ')) : null,
-      big.length ? [h('h2', { class: 'cw-h2' }, 'The other news'), h('div', { 'data-part': 'other' }, big.map((e) => h('p', { class: 'cw-p', style: 'margin:4px 0' }, sent(e.text))))] : null,
-      small.length ? h('details', { 'data-part': 'more' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:8px 0' }, `More news (${small.length})`), small.map((e) => h('p', { class: 'cw-p', style: 'margin:4px 0' }, sent(e.text)))) : null,
+      big.length ? [h('h2', { class: 'cw-h2' }, 'The other news'), h('div', { 'data-part': 'other' }, big.map((e) => h('p', { class: 'cw-p', style: 'margin:4px 0', 'data-story': '' }, sent(e.text))))] : null,
+      small.length ? h('details', { 'data-part': 'more' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:8px 0' }, `More news (${small.length})`), small.map((e) => h('p', { class: 'cw-p', style: 'margin:4px 0', 'data-story': '' }, sent(e.text)))) : null,
       tells.length ? h('details', { 'data-part': 'desk' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:8px 0' }, 'From the desk'), tells.map((t) => h('p', { class: 'cw-p', style: 'margin:4px 0' }, clean(t)))) : null,
       (m.top || []).length ? h('p', { class: 'cw-note', 'data-part': 'mind' }, `On the country’s mind: ${m.top.join(', ')}.`) : null,
-      h('h2', { class: 'cw-h2' }, 'On the docket'), h('ul', { class: 'cw-p', 'data-part': 'docket', style: 'padding-left:1.1em' }, (m.docket || []).length ? m.docket.map((t) => h('li', {}, t)) : h('li', {}, 'Nothing scheduled that the desk knows of.')));
+      (m.lines_moscow || []).length ? h('div', { 'data-part': 'powers' }, h('h2', { class: 'cw-h2' }, 'World affairs'), m.lines_moscow.map((l) => h('div', { class: 'p-clip', 'data-powerline': l.power },
+        h('p', { class: 'cw-p', style: 'margin:0' }, h('b', {}, `${l.power} changes course: `), `the new line is ${l.line}, where it was ${l.was}.`,
+          l.verdict ? ` The new leadership’s verdict on the old: ${l.verdict}.` : '', l.abroad ? ` Abroad: ${l.abroad}.` : ''),
+        h('p', { class: 'cw-note', style: 'margin:2px 0 0' }, /coexistence|thaw|new thinking|reform/.test(l.line) ? 'Washington’s doves call it a chance to talk; the hawks call it a trick to buy time.'
+          : 'The hawks say it proves what they warned of; the doves fear an arms race without end.')))) : null,
+      h('h2', { class: 'cw-h2' }, 'On the docket'), h('ul', { class: 'cw-p', 'data-part': 'docket', style: 'padding-left:1.1em' }, (m.docket || []).length ? m.docket.map((t) => h('li', {}, t)) : h('li', {}, 'Nothing scheduled that the desk knows of.')),
+      (m.covert || []).length ? h('div', { class: 'cw-box p-eyes', 'data-part': 'briefing', role: 'note' },
+        h('div', { class: 'cw-between' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Eyes only · for the President · not for the papers'), h('span', { class: 'cw-stamp' }, 'CLASSIFIED')),
+        h('p', { class: 'cw-data', style: 'margin:4px 0' }, 'From the Director: the operations of the past year, as the agency reports them.'),
+        m.covert.map((c) => h('p', { class: 'cw-data', 'data-covert': '', style: 'margin:2px 0' }, sent(c.text))),
+        h('p', { class: 'cw-note', style: 'margin:4px 0 0' }, 'None of this is public. It reaches the papers only if it leaks or Congress digs it out.')) : null);
   };
 
   /* ------------------------------------------------------------------------------------------ 45: the set piece papers */
@@ -359,7 +435,7 @@
   };
 
   /* ------------------------------------------------------------------------------------------ 20, 52: the midterm */
-  const MIDLOSS = 'In the period, the President’s party lost about two dozen House seats at a typical midterm.';
+  const MIDLOSS = 'A President’s party usually loses about two dozen House seats at the midterm.';   // v1.74 (55 n): the period's own yardstick
   function grade(ch) {
     return ch > 0 ? 'a rare gain' : ch > -12 ? 'a light loss' : ch > -35 ? 'a typical loss' : ch > -50 ? 'a bad loss' : 'a historic loss';
   }
@@ -393,12 +469,12 @@
         h('div', { class: 's-boxes', 'data-part': 'seats' }, S.houseHemi(R, y, `The House before · elected ${y - 2}`, y - 2), S.houseHemi(R, y, `The House after · elected ${y}`, y)),
         h('div', { class: 's-boxes', 'data-part': 'senate' }, S.senateHemi(R, y, { title: 'The Senate before', e: y - 2 }), S.senateHemi(R, y, { title: 'The Senate after', e: y })),
         h('p', { class: 'cw-p', 'data-part': 'changes' }, 'Change by group in the House: ' + (fchg.length ? fchg.map(([f, d]) => `${CW.nm('factions', f)} ${word(d)}`).join(', ') : 'none') + '.'),
-        h('h3', {}, 'The mood'), v ? h('p', { class: 'cw-p', 'data-part': 'mood' }, `Approval going in: ${v.estimate.approval.value} ±${v.estimate.approval.band}. Unemployment ${v.exact.unemployment.toFixed(1)}%, inflation ${v.exact.inflation.toFixed(1)}%, growth ${v.exact.growth.toFixed(1)}%. ${MIDLOSS}`) : null,
+        h('h3', {}, 'The mood'), v ? h('p', { class: 'cw-p', 'data-part': 'mood' }, `Approval going in: ${v.estimate.approval.value} ±${v.estimate.approval.band}. The economy: ${CW.econPhrase ? CW.econPhrase(v.exact) : ''}. ${MIDLOSS}`) : null,
         h('h3', {}, 'Where it moved'), lazy('The House by state, on the map', () => (S.chamberMap ? S.chamberMap(R, y) : null), { 'data-part': 'map' }),
         h('h3', {}, 'What it means'), h('p', { class: 'cw-p', 'data-part': 'means' }, `For his agenda the President now has ${S.majorityWordAt(R, y, party) || 'an uncertain Congress'}.` +
           (lead('D') ? ` The largest Democratic group is now the ${lead('D')}` : '') + (lead('R') ? `; the largest Republican group the ${lead('R')}.` : '.')),
         h('h3', {}, 'The commentary'), h('div', { class: 'cw-box', 'data-part': 'commentary' },
-          h('p', { class: 'cw-p', style: 'margin:0' }, `By the period’s yardstick this was ${g} for the President’s party.`),
+          h('p', { class: 'cw-p', style: 'margin:0' }, `By the usual yardstick this was ${g} for the President’s party.`),
           drivers.length ? h('p', { class: 'cw-p', style: 'margin:4px 0 0', 'data-why': '' }, `The papers blamed it on ${drivers.join('; ')}.`) : null,
           fchg.length ? h('p', { class: 'cw-p', style: 'margin:4px 0 0' }, 'Inside the parties: ' + fchg.sort((a, b) => b[1] - a[1]).map(([f, d]) => `the ${CW.nm('factions', f)} ${d > 0 ? 'gained' : 'lost'} ${Math.abs(d)}`).join(', ') + '. That shifts who carries the President’s bills, and who leads at the next nominating fight.') : null)];
     } else {
@@ -434,6 +510,7 @@
     }
     kids.push(h('p', { class: 'cw-note' }, out === 'signed' ? 'The President’s signature makes it law.' : out === 'overridden' ? 'The veto was overridden: the bill is law anyway, and the President lost the fight.' : out === 'vetoed' ? 'The veto held: the bill is dead unless Congress tries again.' : 'Congress did not pass it.'));
     if (m.setpiece) {
+      m.trig = ['Congress passed the bill against the President’s wishes.', 'He vetoed it, and both houses voted again on whether to make it law anyway.'];
       return setpiece(R, m, { year: y, kind: 'note', text: `${billName(b.key)} ${head}.`, data: {} }, h('div', {}, kids));
     }
     return art('veto', LAB.veto, ...headOf(R, y, LAB.veto, `${billName(b.key)} ${head}`), ...kids);
@@ -473,15 +550,22 @@
     return h('div', { class: 'p-why', 'data-why': '' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Why this is in front of you'),
       (w.lines || []).map((t) => h('p', { class: 'cw-p', style: 'margin:4px 0 0' }, sent(t))),
       (w.happened || []).length ? h('p', { class: 'cw-p', style: 'margin:4px 0 0' }, h('b', {}, 'What happened: '), w.happened.map(sent).join(' ')) : null,
-      w.horizon ? h('p', { class: 'cw-note', style: 'margin:4px 0 0' }, `What each choice sets in motion plays out ${w.horizon}.${w.precedent ? ' Precedent: ' + w.precedent + '.' : ''}`) : null,
+      w.horizon ? h('p', { class: 'cw-note', style: 'margin:4px 0 0' }, `What each choice sets in motion plays out ${w.horizon}.`) : null,   // v1.74 (55 n): the precedent waits for the run's end
       w.part ? h('p', { class: 'cw-note', style: 'margin:4px 0 0', 'data-part': 'yourpart' }, h('b', {}, 'Your part: '), w.part) : null);
   }
+  /* v1.74 (PrimPlay 55 v): when the President's top options sit within the margin, the card names them, each with its
+     reason, and marks the rest "unlike him"; only when every option is within it does it read "No lean" */
   function leanLine(ex, labels) {
     const l = ex && ex.lean;
     if (!l) return null;
-    let txt;
-    if (l.kind === 'ladder') txt = l.close ? `No strong lean: his instincts sit between two steps (${l.reason}).` : `The President leans: ${labels[l.top] || 'step ' + l.top} (${l.reason}).`;
-    else txt = l.close ? 'No strong lean: either fits his record.' : `The President leans: ${labels[l.top] || ''}. Why: ${l.reason}.`;
+    const nm = (i) => labels[i] || (l.kind === 'ladder' ? 'step ' + i : 'option ' + (i + 1));
+    if (l.close && (l.near || []).length) {
+      if (l.all) return h('p', { class: 'p-lean', 'data-lean': 'none' }, h('b', {}, 'No lean: '), 'any of these fits his record.');
+      return h('div', { class: 'p-lean', 'data-lean': 'close' }, h('p', { style: 'margin:0' }, h('b', {}, 'He could go either way between '), l.near.map((x) => nm(x.i)).join(l.near.length > 2 ? ', ' : ' and ') + '.'),
+        h('ul', { style: 'margin:2px 0 0;padding-left:1.1em' }, l.near.map((x) => h('li', { 'data-near': String(x.i) }, `${nm(x.i)}: ${x.reason}.`))),
+        (l.unlike || []).length ? h('p', { class: 'cw-note', style: 'margin:2px 0 0', 'data-unlike': '' }, `Unlike him: ${l.unlike.map(nm).join('; ')}.`) : null);
+    }
+    const txt = l.kind === 'ladder' ? `The President leans: ${labels[l.top] || 'step ' + l.top} (${l.reason}).` : `The President leans: ${labels[l.top] || ''}. Why: ${l.reason}.`;
     return h('p', { class: 'p-lean', 'data-lean': '' }, h('b', {}, txt.split(':')[0] + ':'), txt.slice(txt.indexOf(':') + 1));
   }
   function recordLine(ex, chosenKey) {
@@ -492,14 +576,63 @@
     return h('div', { class: 'p-lean', 'data-record': '' }, h('p', { style: 'margin:0' }, h('b', {}, 'Your record: '), `in ${r.year} you set the ${fam} at “${r.label}”.`),
       changes ? h('p', { class: 'p-warn' }, r.tripped ? 'This changes your line. Conditions have changed, so it reads as adapting.' : 'This changes your line with nothing new to point to.') : null);
   }
+  /* v1.74 (PrimPlay 55 q, s): "What each option does" keeps only what moves in the world (→) and, for a two-step
+     choice, what comes next; who gains and who loses is the "who" view's alone */
   function doesBox(options, sel, fmt) {
     return h('div', { class: 'cw-box', 'data-does': '' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'What each option does'),
       h('dl', { class: 'p-does' }, options.map((o, i) => {
         const st = o.stakes || {};
-        const g = list(st.gains).map(plainGroup), l = list(st.loses).map(plainGroup), mv = CW.moves(st.moves || {});
+        const mv = CW.moves(st.moves || {}).concat(CW.clientBand ? CW.clientBand(st.moves || {}) : []);
+        const nx = /^What comes next/.test(String(st.does || '')) ? st.does : null;
         return [h('dt', { style: i === sel ? 'text-decoration:underline' : null }, fmt ? fmt(o, i) : o.label),
-          h('dd', {}, g.length ? `Gains: ${g.join(', ')}. ` : '', l.length ? `Loses: ${l.join(', ')}. ` : '', mv.length ? `Moves: ${mv.join(', ')}.` : '', !g.length && !l.length && !mv.length ? 'Its stakes are in the advisers’ notes.' : '')];
+          h('dd', {}, mv.length ? h('span', { class: 'p-moves' }, mv.map((x) => h('span', { class: 'p-mv' }, '→ ' + x))) : null,
+            nx ? h('span', { class: 'p-next', 'data-next': '' }, ' ' + CW.sentence(nx)) : null,
+            !mv.length && !nx ? h('span', { class: 'cw-note' }, 'Nothing in the world moves at once; who gains and loses is in the “who” view.') : null)];
       })));
+  }
+  /* v1.74 (PrimPlay 55 q): one "who" view. Rows: the organized interests (the stance matrix's fractions) and every voter
+     group or movement an option's stakes name; columns: the options; each cell ▲ (gains, favours it), ▼ (loses, opposes
+     it) or blank; each row with the group's present stance and how close it is to its next step. The marks carry the
+     meaning without colour; the tints only echo them. */
+  const norm = (t) => String(t || '').toLowerCase().replace(/^the /, '').replace(/[’']s\b/g, '').trim();
+  function whoView(options, sel, actors, year, titleCol) {
+    const R = S.data.runs.live || {}, x = ((R.years || {})[String(year)] || {}).x73 || {};
+    const sideOf = (fr) => { const fs = FR(); return Object.keys(fs).find((k) => fs[k].actors.includes(fr)); };
+    const rows = [];
+    const fracs = Object.entries(actors || {}).filter(([, a]) => a.tier && a.tier !== 'Excluded');
+    const named = (i, key) => list(((options[i] || {}).stakes || {})[key]).map(plainGroup);
+    for (const [name, a] of fracs) {
+      const n0 = norm(CW.nm('fractions', name));
+      const cells = options.map((o, i) => {
+        const mk = ((a.cells || [])[i] || {}).mark;
+        const g = named(i, 'gains').some((t) => norm(t).includes(n0)), l = named(i, 'loses').some((t) => norm(t).includes(n0));
+        return g || mk === 'preferred' ? 'up' : l || mk === 'objects' || mk === 'acts against you' ? 'dn' : '';
+      });
+      const sd = sideOf(name), f = sd ? (x.fr || {})[sd] : null;
+      rows.push({ name: CW.nm('fractions', name), cells, note: [CW.nm('tiers', a.tier), f ? `${f.side}: ${CW.word('rungs', f.rung)}${f.band ? ', ' + f.band : ''}` : null].filter(Boolean).join(' · '), near: f && /restless|breaking/.test(f.band || '') });
+    }
+    const seen = new Set(rows.map((r) => norm(r.name)));
+    const others = [];
+    options.forEach((o, i) => { for (const k of ['gains', 'loses']) for (const t of named(i, k)) { const n = norm(t); if (n && !seen.has(n) && ![...seen].some((s0) => n.includes(s0)) && !others.includes(t)) { others.push(t); seen.add(n); } } });
+    const blocs = CW.names().blocs || {};
+    for (const t of others.slice(0, 8)) {
+      const cells = options.map((o, i) => (named(i, 'gains').includes(t) ? 'up' : named(i, 'loses').includes(t) ? 'dn' : ''));
+      const b = Object.keys(blocs).find((k) => norm(t).includes(norm(typeof blocs[k] === 'string' ? blocs[k] : blocs[k].name)));
+      const md = b ? ((x.minds || {})[b] || {}).mood : null;
+      rows.push({ name: CW.sentence(t).replace(/\.$/, ''), cells, note: md ? `mood: ${md}` : null });
+    }
+    if (!rows.length) return null;
+    const n = options.length;
+    const grid = h('div', { class: 'cw-matrix p-who', style: { gridTemplateColumns: `minmax(0,1fr) repeat(${n}, 26px)` }, role: 'table', 'aria-label': 'Who gains and who loses, by option' },
+      h('span', { class: 'hd first cw-label', role: 'columnheader' }, titleCol || 'Option'),
+      options.map((o, i) => h('span', { class: 'hd' + (i === sel ? ' on' : ''), role: 'columnheader', title: o.label }, String(i + 1))));
+    for (const r of rows) {
+      grid.appendChild(h('div', { class: 'nm' + (r.near ? ' p-nearrow' : ''), role: 'rowheader' }, h('p', {}, r.name), r.note ? h('span', { class: 'cw-note', style: 'font-size:11px' }, r.note) : null));
+      r.cells.forEach((c, i) => grid.appendChild(h('span', { class: 'c' + (i === sel ? ' on' : '') + (c ? ' p-' + c : ''), role: 'cell', 'aria-label': c === 'up' ? 'gains' : c === 'dn' ? 'loses' : 'not much moved' }, c === 'up' ? '▲' : c === 'dn' ? '▼' : '')));
+    }
+    return h('div', { class: 'cw-box', 'data-who': '' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Who gains, who loses'),
+      h('p', { class: 'cw-note', style: 'margin:4px 0 8px' }, '▲ gains or favours it; ▼ loses or opposes it. Under each name: where it stands with the President now, and how close it is to acting.'),
+      grid, options.map((o, i) => h('p', { class: 'cw-note', style: 'margin:2px 0 0', 'data-col': String(i + 1) }, `${i + 1}: ${o.label}`)));
   }
   const FR = () => (CW.names().fr_sides || {});
   function warnings(card, ex, sel) {
@@ -535,6 +668,14 @@
     const fs = memo.querySelector('fieldset');
     const ln = leanLine(ex, labels);
     if (ln && fs) fs.before(ln);
+    /* v1.74 (55 q): the "who" view replaces the kit's fraction matrix (its "if you sign" lines folded beneath it) */
+    const kitBox = Array.from(side.querySelectorAll('.cw-box')).find((b) => b.querySelector('.cw-matrix'));
+    const who = whoView(card.options, sel, card.actors, card.year);
+    if (who && kitBox) {
+      const ifs = Array.from(kitBox.querySelectorAll('.cw-ifsign'));
+      if (ifs.length) who.appendChild(h('details', { class: 's-fold' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:6px 0' }, 'Why each stands where it does'), ifs));
+      kitBox.replaceWith(who);
+    } else if (who) side.appendChild(who);
     side.prepend(doesBox(card.options, sel));
     for (const x of warnings(card, ex, sel)) side.prepend(x);
   };
@@ -548,6 +689,9 @@
     if (ln) memo.prepend(ln);
     const rc = recordLine(ex, (x.rows[sel] || {}).key);
     if (rc) memo.prepend(rc);
+    /* v1.74 (55 s): the standing-order card's "who" view, from each line's own stakes record; its "does" keeps the moves */
+    const who = whoView(rows, sel, null, r.year, 'Line');
+    if (who) side.prepend(who);
     side.prepend(doesBox(rows, sel));
   };
 })();
@@ -615,10 +759,14 @@
   function vpWhy(R, y, cv) {
     const ev = (R.ev || []).filter((e) => e[0] === y);
     const nom = cv.nominee && nameOf(cv, cv.nominee);
-    const rm = (R.ev || []).find((e) => e[0] === y && e[1] === 'running_mate' && (!nom || e[4].includes(nom)));
-    const deal = ev.find((e) => e[1] === 'releases_delegates_exchange_vice');
-    const south = ev.find((e) => e[1] === 'bring_south_back_democrats');
-    const walk = ev.find((e) => e[1] === 'southern_delegates_walk_out');
+    /* v1.74 (PrimPlay 55 y): each convention reads its own party's records. The cause of the repeat: the deal, the
+       concession to the South and the walkout were the year's first such events, whichever party's they were. */
+    const names = (cv.candidates || []).map((c) => c.name);
+    const ours = (e) => names.some((n) => n && e[4].includes(n));
+    const rm = (R.ev || []).find((e) => e[0] === y && e[1] === 'running_mate' && nom && e[4].includes(nom));
+    const deal = ev.find((e) => e[1] === 'releases_delegates_exchange_vice' && ours(e));
+    const south = cv.party === 'D' ? ev.find((e) => e[1] === 'bring_south_back_democrats') : null;
+    const walk = cv.party === 'D' ? ev.find((e) => e[1] === 'southern_delegates_walk_out') : null;
     const mine = R.requests.some((q) => q.kind === 'vp' && q.year === y && q.vp && q.vp.party === cv.party && q.answer !== null && q.answer !== undefined);
     const why = deal ? 'a rival released his delegates in exchange for the vice presidency: ' + CW.clean(deal[4])
       : south ? 'to bring the South back, the party softened its civil-rights plank and chose a running mate from the South: ' + CW.clean(south[4])
@@ -684,7 +832,7 @@
       const d = (r.pop[w] || 0) - (prev.result.pop[w] || 0);
       lines.push(`The ${CW.party(w)} share of the popular vote ${d >= 0 ? 'rose' : 'fell'} ${Math.abs(d).toFixed(1)} points from ${y - 4}.`);
     }
-    if (v) lines.push(`The economy on election day: unemployment ${v.exact.unemployment.toFixed(1)}%, inflation ${v.exact.inflation.toFixed(1)}%, growth ${v.exact.growth.toFixed(1)}%; the President’s approval ${v.estimate.approval.value}.`);
+    if (v) lines.push(`The economy on election day: ${CW.econPhrase ? CW.econPhrase(v.exact) : ''}; the President’s approval ${v.estimate.approval.value}.`);
     const iss = (n.issues || {})[w] || [];
     if (iss.length) lines.push(`The issues that ran for the winners: ${iss.map((i) => (CW.names().issues || {})[i] || i).join(' and ')}.`);
     if (v && pv && v.estimate.blocs && pv.estimate.blocs) {

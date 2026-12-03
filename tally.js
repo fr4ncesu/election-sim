@@ -12,7 +12,7 @@
       segs.map((s) => h('div', { class: 'seg ' + (s.party || 'O'), style: { width: (100 * s.value / total) + '%' }, title: `${s.label}: ${s.value}` })));
     if (o.line) {
       const at = 100 * o.line.value / total;
-      bar.appendChild(h('div', { class: 'line' + (at > 82 ? ' flip' : at < 18 ? ' flop' : ''), style: { left: at + '%' } }, h('span', {}, o.line.label || String(o.line.value))));
+      bar.appendChild(h('div', { class: 'line' + (at > 82 ? ' flip' : at < 18 ? ' flop' : '') + (o.both ? ' mid' : ''), style: { left: at + '%' }, 'data-line': o.both ? 'centre' : null }, h('span', {}, o.line.label || String(o.line.value))));
     }
     return h('figure', { class: 'cw-tally' },
       o.title ? h('figcaption', { class: 'cw-label' }, o.title) : null,

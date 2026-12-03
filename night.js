@@ -92,9 +92,12 @@
       }
       const counted = Object.values(S.ev).reduce((a, b) => a + b, 0);
       const total = Object.values(r.ev_by_state).reduce((a, b) => a + b, 0);
+      /* v1.74 (PrimPlay 55 i): the network board's form: the Democrats fill from the left, the Republicans from the
+         right, the votes not yet in sit in the middle, and the majority line stands at the centre; a third ticket's
+         votes, hatched, sit at the centre's edge */
       const segs = [{ label: 'Democratic', value: S.ev.D || 0, party: 'D' }]
         .concat((r.thirds || []).map((t) => ({ label: CW.nm('third_parties', t), value: S.ev[t] || 0, party: 'T' })))
-        .concat([{ label: 'Republican', value: S.ev.R || 0, party: 'R' }, { label: 'Not yet in', value: total - counted, party: 'O' }]);
+        .concat([{ label: 'Not yet in', value: total - counted, party: 'O' }, { label: 'Republican', value: S.ev.R || 0, party: 'R' }]);
       const heldNames = [...S.held].filter((ab) => S.inS.has(ab)).sort((a, b) => evs(b) - evs(a)).map((ab) => nm[ab]);
       let head;
       if (S.called) head = `${surname(r[S.called.w]) || pname(S.called.w)} elected`;
@@ -124,7 +127,7 @@
           h('div', { class: 'cw-row' }, h('span', { class: 'cw-chip tint' }, chip), k > 0 ? h('span', { class: 'cw-stamp' + (S.called ? ' thump' : '') }, S.called ? 'CALLED' : 'RETURNS IN') : null)),
         h('h1', { class: 'cw-h1', 'aria-live': 'polite' }, head),
         h('p', { class: 'cw-note', style: 'margin:0 0 4px' }, 'The headline is rewritten after each batch from the electoral count and the closest races.'),
-        CW.tally({ title: 'Electoral votes', segments: segs, total, line: { value: r.need, label: `${r.need} to win` } }),
+        CW.tally({ title: 'Electoral votes', segments: segs, total, line: { value: total / 2, label: `${r.need} to win` }, both: true }),
         /* v1.73 (PrimPlay 16): the map at the full width, the buttons directly under it, the closing list and the wire
            below as secondary boxes (a grid at Wide, stacked narrower) */
         h('div', { class: 'cw-night-body' }, h('div', { class: 'mapcol' }, map),

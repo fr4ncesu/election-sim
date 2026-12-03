@@ -71,8 +71,13 @@
     if (!text) return '';
     let t = String(text).replace(/\s*\(([^()]*)\)/g, (m, inner) => (CW.isCode(inner) ? '' : m));
     const parts = t.split(/;\s*/).map((p) => p.trim()).filter((p) => p && !CW.isCode(p));
-    return parts.join('; ').replace(/\s+([,.;:])/g, '$1').trim();
+    return CW.nomLine(parts.join('; ').replace(/\s+([,.;:])/g, '$1').trim());
   };
+  /* v1.74 (Labor_Run_Notes §5): the engine's nominee line says "nominated on ballot N (in primaries and caucuses)" for a
+     reformed party too (events.py's one template, kept as it is so the chronicle stays byte-identical); on screen a
+     reformed party's nominee "won the primaries", and only a convention that went past its confirming ballot names one */
+  CW.nomLine = (t) => String(t || '').replace(/is nominated on ballot (\d+) \(in primaries and caucuses\)/g,
+    (m, n) => (+n > 1 ? `won the primaries, then the nomination on ballot ${n}` : 'won the primaries and caucuses'));
   /* v1.65 (the plain-language words build): an advisor note's voice by role (Words_Decisions 1; the faction-named voices
      as roles, names.ui.voices) and its substance; a decision title's plain form where the chronicle keeps the engine's
      words (names.ui.titles: exact, or the title's head before its colon); a record's group in plain words */

@@ -41,27 +41,56 @@
     const svg = h('svg:svg', { viewBox: `0 0 ${W} ${H}`, class: 'cw-hemi', role: 'img',
       'aria-label': `${o.title || 'Seats'} by faction, left to right: ` + keys.map((k) => `${CW.nm('factions', k)} ${o.seats[k]}`).join(', ') +
         (o.line ? `; ${o.line.label}` : '') });
+    /* v1.75 (PrimPlay 47 a): the Southern populists' seats hatched (their grey under the third parties' diagonal) */
+    if (keys.includes('PopD')) {
+      const pat = h('svg:pattern', { id: 'cw-hatch-PopD', width: 4, height: 4, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(135)' },
+        h('svg:rect', { width: 4, height: 4, fill: '#F0EADA' }), h('svg:rect', { width: 2.2, height: 4, fill: FILL.PopD }));
+      svg.appendChild(h('svg:defs', {}, pat));
+    }
     let i = 0;
     for (const k of keys) {
       const rep = k.endsWith('R') && CW.FACTION_ORDER.includes(k), third = !CW.FACTION_ORDER.includes(k);
       for (let j = 0; j < o.seats[k]; j++, i++) {
         const p = L.pts[i];
         svg.appendChild(h('svg:circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: L.dot.toFixed(2), 'data-f': k,
-          fill: third ? '#5E6B3A' : FILL[k], stroke: rep ? '#1E2733' : third ? '#F0EADA' : 'none', 'stroke-width': rep ? (k === 'OldR' ? 1.3 : .9) : third ? 1.4 : 0,
+          fill: third ? '#5E6B3A' : k === 'PopD' ? 'url(#cw-hatch-PopD)' : FILL[k], stroke: rep ? '#1E2733' : third ? '#F0EADA' : k === 'PopD' ? '#5F6B78' : 'none',
+          'stroke-width': rep ? (k === 'OldR' ? 1.3 : .9) : third ? 1.4 : k === 'PopD' ? .6 : 0,
           'stroke-dasharray': k === 'OldR' ? '2 1.2' : null }));
       }
     }
     /* v1.73 (PrimPlay 22): more lines than the middle one (the Senate's majority, cloture and two-thirds), each a radial
        line at its share of the seats from the left end, labelled at the rim; and a name on each seat (o.tips, per
        faction in seat order: the senator's state) */
+    /* v1.74 (PrimPlay 55 r): the labels never collide: lines within two seats of each other share one label ("cloture
+       and two-thirds: 64"), and a label that would sit on another is moved out; the values also stand in a legend */
+    const groups = [];
+    for (const ln of (o.lines || []).slice().sort((p, q) => p.frac - q.frac)) {
+      const g = groups[groups.length - 1];
+      if (g && Math.abs(ln.frac - g.frac) * n <= 2.01) g.items.push(ln); else groups.push({ frac: ln.frac, items: [ln] });
+    }
+    const placed = [];
     for (const [j, ln] of (o.lines || []).entries()) {
       const a = Math.PI * (1 - Math.min(1, Math.max(0, ln.frac)));
       const r0 = L.r1 * .3, r2 = L.r1 + 6;
       svg.appendChild(h('svg:line', { x1: (L.cx + r0 * Math.cos(a)).toFixed(1), y1: (L.cy - r0 * Math.sin(a)).toFixed(1), x2: (L.cx + r2 * Math.cos(a)).toFixed(1), y2: (L.cy - r2 * Math.sin(a)).toFixed(1),
         stroke: '#1E2733', 'stroke-width': ln.bold ? 2.2 : 1.4, 'stroke-dasharray': ln.dash ? '5 3' : null, 'data-line': ln.key || String(j) }));
-      const tx = L.cx + (r2 + 4) * Math.cos(a), ty = L.cy - (r2 + 4) * Math.sin(a);
-      svg.appendChild(h('svg:text', { x: tx.toFixed(1), y: Math.max(11, ty).toFixed(1), 'text-anchor': Math.cos(a) > .2 ? 'start' : Math.cos(a) < -.2 ? 'end' : 'middle',
-        'font-family': 'Courier Prime, monospace', 'font-size': 11, fill: '#1E2733' }, ln.label));
+    }
+    const num = (t) => (String(t).match(/(\d+)\s*$/) || [])[1];
+    const word = (t) => String(t).replace(/\s*\d+\s*$/, '');
+    for (const g of groups) {
+      const a = Math.PI * (1 - Math.min(1, Math.max(0, g.frac)));
+      const r2 = L.r1 + 6;
+      const ns = g.items.map((x) => num(x.label));
+      const label = g.items.length === 1 ? g.items[0].label : ns.every((x) => x === ns[0]) && ns[0] ? `${g.items.map((x) => word(x.label)).join(' and ')}: ${ns[0]}` : g.items.map((x) => x.label).join(', ');
+      let tx = L.cx + (r2 + 4) * Math.cos(a), ty = Math.max(11, L.cy - (r2 + 4) * Math.sin(a));
+      const anchor = Math.cos(a) > .2 ? 'start' : Math.cos(a) < -.2 ? 'end' : 'middle';
+      const w = 6.6 * label.length;
+      const box = () => ({ x0: anchor === 'start' ? tx : anchor === 'end' ? tx - w : tx - w / 2, y0: ty - 10 });
+      for (let k = 0; k < 6 && placed.some((p) => { const b = box(); return b.x0 < p.x0 + p.w && p.x0 < b.x0 + w && Math.abs(b.y0 - p.y0) < 13; }); k++) ty = ty - 13 >= 11 ? ty - 13 : ty + 13;
+      const b = box();
+      placed.push({ x0: b.x0, y0: b.y0, w });
+      svg.appendChild(h('svg:text', { x: tx.toFixed(1), y: ty.toFixed(1), 'text-anchor': anchor, 'data-label': g.items.map((x) => x.key).join(' '),
+        'font-family': 'Courier Prime, monospace', 'font-size': 11, fill: '#1E2733' }, label));
     }
     if (o.tips) {
       const byF = {};
@@ -77,6 +106,7 @@
       svg,
       h('p', { class: 'key', style: 'margin:0' }, keys.map((k) => h('span', {}, h('i', { class: 'cw-sw ' + (CW.FACTION_ORDER.includes(k) ? 'f-' + k : 'T'), 'aria-hidden': 'true' }),
         CW.nm('factions', k) + ' ', h('b', {}, String(o.seats[k]))))),
+      (o.lines || []).length ? h('p', { class: 'cw-note', style: 'margin:4px 0 0', 'data-lines-legend': '' }, 'The lines: ' + o.lines.map((x) => x.label).join(' · ') + '.') : null,
       o.note !== false ? h('p', { class: 'cw-note', style: 'margin:4px 0 0' }, o.note ||
         `The middle seat belongs to the ${CW.nm('factions', mid)}: a majority runs through them.`) : null);
   };
