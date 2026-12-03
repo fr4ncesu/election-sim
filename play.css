@@ -143,3 +143,52 @@ body.play[data-w="wide"] .p-startwrap { max-width: 1240px; margin: 0 auto; }
 .p-nuclear .p-banner { letter-spacing: .04em; }
 .p-vpwords { display: block; }
 .p-bio { font-size: 15px; line-height: 1.45; }
+/* v1.76: the news-stand's tabs, the mastheads, the sized arrows, the new-state mark */
+.p-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 0; border-bottom: 2px solid var(--ink); }
+.p-tab { font-family: var(--sans); background: var(--desk); border: 1px solid var(--ink); border-bottom: none; padding: 5px 9px 4px; cursor: pointer; text-align: left; color: var(--ink); }
+.p-tab .n { display: block; font-family: var(--serif); font-size: 14px; font-weight: 700; }
+.p-tab .c { display: block; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--note); }
+.p-tab.on, .p-tab[aria-selected=true] { background: var(--paper); border-width: 2px; margin-bottom: -2px; padding-bottom: 6px; }
+.p-tab .p-dot { font-size: 9px; color: var(--stamp); margin-left: 3px; }
+.p-masthead { text-align: center; border-bottom: 1px double var(--ink); margin: 8px 0 8px; padding-bottom: 4px; }
+.p-mh-name { font-family: var(--serif); font-size: 28px; font-weight: 700; margin: 0; letter-spacing: .01em; }
+.p-head { font-family: var(--serif); font-size: 17px; margin: 0; }
+.p-link { font-family: var(--sans); font-size: 12px; background: none; border: none; padding: 2px 0; color: var(--dem); text-decoration: underline; cursor: pointer; }
+.p-flash { outline: 2px solid var(--ink); outline-offset: 2px; }
+.p-struct { border-left: 3px double var(--ink); padding-left: 8px; margin: 4px 0 0; }
+.p-take h3 { font-size: 15px; }
+.p-arr { font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.p-arr.good { color: #3E6038; }
+.p-arr.bad { color: #84463A; }
+.p-arr.plain, .p-arr.flat { color: var(--ink); font-weight: 400; }
+.p-natl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; }
+.p-natl .p-nat { display: contents; }
+.p-natl dt { font-family: var(--sans); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--note); }
+.p-natl dd { margin: 0; }
+.cw-map .p-newstate { outline: 2px dashed var(--ink); outline-offset: -3px; }
+/* v1.76 (Labor_Run_Notes §18): the simplified "who" view: side headings, one badge, brighter and bolder arrows */
+.p-who .p-whohd { margin: 6px 0 0; padding-top: 4px; border-top: 1px solid var(--rule); font-size: 10px; }
+.p-who .c { font-size: 15px; }
+.p-who .c.p-up, .p-who .c.p-dn { font-weight: 800; }
+.p-who .c.p-up { color: #2B6A1F; }
+.p-who .c.p-dn { color: #9A3420; }
+.p-who .c.p-strong { letter-spacing: -.08em; font-size: 13px; }
+.p-whocard summary { cursor: pointer; list-style: none; }
+.p-whocard summary::-webkit-details-marker { display: none; }
+.p-vbadge { display: inline-block; margin-left: 5px; padding: 0 3px; border: 1px solid var(--ink); font-family: var(--sans); font-size: 9px; font-weight: 700; line-height: 1.3; vertical-align: 1px; }
+.p-nearmark { margin-left: 4px; color: #9A3420; font-weight: 700; }
+.p-whocard summary { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.p-whocard p.cw-note { font-weight: 400; font-size: 12px; }
+.p-who .nm { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+/* v1.76 (Labor_Run_Notes §19): the dossier's chart */
+.p-drow summary { display: grid; grid-template-columns: 8.5em 6.5em minmax(60px, 1fr) 6.5em; gap: 0 6px; align-items: center; cursor: pointer; list-style: none; padding: 1px 0; font-size: 13px; }
+.p-drow summary::-webkit-details-marker { display: none; }
+.p-dlab { font-family: var(--sans); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.p-dpole { font-size: 11px; color: var(--note); }
+.p-dpole.l { text-align: right; }
+.p-dtrack { position: relative; height: 14px; border-bottom: 1px solid var(--ink); }
+.p-dtrack i { position: absolute; bottom: -6px; transform: translateX(-50%); font-style: normal; line-height: 1; }
+.p-dtrack .p-dme { font-size: 13px; }
+.p-dtrack .p-dref { width: 0; height: 14px; border-left: 2px solid var(--note); bottom: 0; }
+.p-dtrack .p-dnom { font-size: 11px; color: var(--note); }
+.p-dword { grid-column: 1 / -1; font-size: 12px; font-style: italic; }

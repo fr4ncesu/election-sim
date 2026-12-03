@@ -213,7 +213,19 @@
     war_ends: 'war_end',
     succession: 'succession',
     note: 'succession',
+    new_administration_attempts_resolution: 'program',   // v1.76 (Labor_Run_Notes §9): the program and its verdict
+    attempt_fails_restore_profits: 'verdict',
   };
+  /* v1.76 (Labor_Run_Notes §9): the new administration's program at the inauguration, and the verdict on it */
+  SP.program = { why: 'The order’s crisis is the question of the day: profits are down, prices are up, and the old bargain no longer holds. Whoever’s program wins will set the terms for a generation.',
+    next: [['The verdict comes in about two years: whether profits recover under the program.', 'coldwar/orders.py:test'],
+      ['If it works, a new order is founded on its terms, and the opposition will have to run within it.', 'coldwar/orders.py:install'],
+      ['If it fails, the crisis drags on and the next administration tries again.', 'coldwar/orders.py:attempt']],
+    wins: 'the program’s backers, if it works', loses: 'its opponents, if it works' };
+  SP.verdict = { why: 'The program’s backers promised a recovery; the figures say it has not come. Its enemies say they warned of it.',
+    next: [['The crisis drags on: the next administration will attempt a resolution of its own.', 'coldwar/orders.py:attempt'],
+      ['A failed program is a setback for the side that backed it, and a win for the side that fought it.', 'coldwar/response.py:reckoning']],
+    wins: 'the program’s opponents', loses: 'the program’s backers' };
   CW.SP = SP;   // the checks read the readers
   const spKey = (e) => {
     const d = e.data || {}, nm = String(d.name || '');
@@ -466,8 +478,9 @@
       kids = [
         h('p', { class: 'cw-p cw-lead', 'data-part': 'headline' }, `The President’s party ${hch >= 0 ? 'gains' : 'loses'} ${Math.abs(hch)} House seat${Math.abs(hch) === 1 ? '' : 's'} and ${sch >= 0 ? 'gains' : 'loses'} ${Math.abs(sch)} in the Senate. ${up(holds(now.house))} hold the House; ${holds(now.senate)} hold the Senate.`),
         h('h3', {}, 'Before and after'),
-        h('div', { class: 's-boxes', 'data-part': 'seats' }, S.houseHemi(R, y, `The House before · elected ${y - 2}`, y - 2), S.houseHemi(R, y, `The House after · elected ${y}`, y)),
-        h('div', { class: 's-boxes', 'data-part': 'senate' }, S.senateHemi(R, y, { title: 'The Senate before', e: y - 2 }), S.senateHemi(R, y, { title: 'The Senate after', e: y })),
+        /* v1.76 (Fix4 §7 item 1): the four half-circles are drawn when opened, so the paper itself stays under 50 ms */
+        lazy('The House, before and after (half-circles)', () => h('div', { class: 's-boxes' }, S.houseHemi(R, y, `The House before · elected ${y - 2}`, y - 2), S.houseHemi(R, y, `The House after · elected ${y}`, y)), { 'data-part': 'seats' }),
+        lazy('The Senate, before and after (half-circles)', () => h('div', { class: 's-boxes' }, S.senateHemi(R, y, { title: 'The Senate before', e: y - 2 }), S.senateHemi(R, y, { title: 'The Senate after', e: y })), { 'data-part': 'senate' }),
         h('p', { class: 'cw-p', 'data-part': 'changes' }, 'Change by group in the House: ' + (fchg.length ? fchg.map(([f, d]) => `${CW.nm('factions', f)} ${word(d)}`).join(', ') : 'none') + '.'),
         h('h3', {}, 'The mood'), v ? h('p', { class: 'cw-p', 'data-part': 'mood' }, `Approval going in: ${v.estimate.approval.value} ±${v.estimate.approval.band}. The economy: ${CW.econPhrase ? CW.econPhrase(v.exact) : ''}. ${MIDLOSS}`) : null,
         h('h3', {}, 'Where it moved'), lazy('The House by state, on the map', () => (S.chamberMap ? S.chamberMap(R, y) : null), { 'data-part': 'map' }),
@@ -486,7 +499,18 @@
   /* a section drawn only when the player opens it (the midterm's map: the paper stays quick to draw) */
   function lazy(label, make, attrs) {
     const d = h('details', Object.assign({ class: 's-fold' }, attrs || {}), h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:8px 0' }, label));
-    d.addEventListener('toggle', () => { if (d.open && d.children.length < 2) { const x = make(); if (x) d.appendChild(x); } });
+    d.addEventListener('toggle', () => {
+      if (d.open && d.children.length < 2) {
+        const x = make();
+        if (!x) return;
+        /* v1.76: a lazily drawn section keeps the stop's rule that no sentence prints twice (55 w): a note already on the
+           paper, or one the section repeats (the two half-circles' shared notes), prints once */
+        const art = d.closest('article') || document;
+        const seen = new Set(Array.from(art.querySelectorAll('p')).map((p) => p.textContent.replace(/\s+/g, ' ').trim()));
+        for (const p of Array.from(x.querySelectorAll('p'))) { const t = p.textContent.replace(/\s+/g, ' ').trim(); if (t.length >= 30 && seen.has(t)) p.remove(); else seen.add(t); }
+        d.appendChild(x);
+      }
+    });
     return d;
   }
 
@@ -563,7 +587,7 @@
       if (l.all) return h('p', { class: 'p-lean', 'data-lean': 'none' }, h('b', {}, 'No lean: '), 'any of these fits his record.');
       return h('div', { class: 'p-lean', 'data-lean': 'close' }, h('p', { style: 'margin:0' }, h('b', {}, 'He could go either way between '), l.near.map((x) => nm(x.i)).join(l.near.length > 2 ? ', ' : ' and ') + '.'),
         h('ul', { style: 'margin:2px 0 0;padding-left:1.1em' }, l.near.map((x) => h('li', { 'data-near': String(x.i) }, `${nm(x.i)}: ${x.reason}.`))),
-        (l.unlike || []).length ? h('p', { class: 'cw-note', style: 'margin:2px 0 0', 'data-unlike': '' }, `Unlike him: ${l.unlike.map(nm).join('; ')}.`) : null);
+        null);   // v1.76 (Labor_Run_Notes §18 item 6): "unlike him" dropped: the close options are named, the rest left unmarked
     }
     const txt = l.kind === 'ladder' ? `The President leans: ${labels[l.top] || 'step ' + l.top} (${l.reason}).` : `The President leans: ${labels[l.top] || ''}. Why: ${l.reason}.`;
     return h('p', { class: 'p-lean', 'data-lean': '' }, h('b', {}, txt.split(':')[0] + ':'), txt.slice(txt.indexOf(':') + 1));
@@ -595,7 +619,15 @@
      it) or blank; each row with the group's present stance and how close it is to its next step. The marks carry the
      meaning without colour; the tints only echo them. */
   const norm = (t) => String(t || '').toLowerCase().replace(/^the /, '').replace(/[’']s\b/g, '').trim();
-  function whoView(options, sel, actors, year, titleCol) {
+  /* v1.76 (Labor_Run_Notes §18): the "who" view simplified. Rows grouped by side under small headings (Capital · Labor ·
+     The state · The South's old order · Movements · Voters), so the side is said once; one status mark per row (a V
+     badge for a group holding a veto, ⚠ when it is near breaking point), its tier, rung and margin one tap away in the
+     row's own card; only the rows an option moves (▲ or ▼ on at least one), most affected first, at most six, the rest
+     with the extra groups and the "if you sign" lines under one "Show all (N)"; ▲▲/▼▼ where the stakes record and the
+     group's own mark agree; the arrows brighter. The same on standing-order cards. */
+  const SIDE_HEAD = { CAP: 'Capital', LAB: 'Labor', SEC: 'The state', SOU: 'The South’s old order', MOV: 'Movements', VOT: 'Voters' };
+  const SIDE_ORDER = ['CAP', 'LAB', 'SEC', 'SOU', 'MOV', 'VOT'];
+  function whoView(options, sel, actors, year, titleCol, extraFold) {
     const R = S.data.runs.live || {}, x = ((R.years || {})[String(year)] || {}).x73 || {};
     const sideOf = (fr) => { const fs = FR(); return Object.keys(fs).find((k) => fs[k].actors.includes(fr)); };
     const rows = [];
@@ -606,10 +638,13 @@
       const cells = options.map((o, i) => {
         const mk = ((a.cells || [])[i] || {}).mark;
         const g = named(i, 'gains').some((t) => norm(t).includes(n0)), l = named(i, 'loses').some((t) => norm(t).includes(n0));
-        return g || mk === 'preferred' ? 'up' : l || mk === 'objects' || mk === 'acts against you' ? 'dn' : '';
+        const up = g || mk === 'preferred', dn = l || mk === 'objects' || mk === 'acts against you';
+        return up && !dn ? (g && mk === 'preferred' ? 'up2' : 'up') : dn && !up ? ((l && /objects|acts against/.test(mk || '')) || mk === 'acts against you' ? 'dn2' : 'dn') : '';
       });
       const sd = sideOf(name), f = sd ? (x.fr || {})[sd] : null;
-      rows.push({ name: CW.nm('fractions', name), cells, note: [CW.nm('tiers', a.tier), f ? `${f.side}: ${CW.word('rungs', f.rung)}${f.band ? ', ' + f.band : ''}` : null].filter(Boolean).join(' · '), near: f && /restless|breaking/.test(f.band || '') });
+      const tr = ((x.tiers || {})[name] || {});
+      rows.push({ side: sd || 'CAP', name: CW.nm('fractions', name), cells, veto: a.tier === 'Veto', near: !!(f && /breaking/.test(f.band || '')),
+        detail: [`${CW.nm('fractions', name)} ${CW.nm('tiers', a.tier)}.`, tr.rule || null, f ? `${f.side} now ${CW.word('rungs', f.rung)}${f.band ? ` (${f.band})` : ''}.` : null].filter(Boolean) });
     }
     const seen = new Set(rows.map((r) => norm(r.name)));
     const others = [];
@@ -619,20 +654,45 @@
       const cells = options.map((o, i) => (named(i, 'gains').includes(t) ? 'up' : named(i, 'loses').includes(t) ? 'dn' : ''));
       const b = Object.keys(blocs).find((k) => norm(t).includes(norm(typeof blocs[k] === 'string' ? blocs[k] : blocs[k].name)));
       const md = b ? ((x.minds || {})[b] || {}).mood : null;
-      rows.push({ name: CW.sentence(t).replace(/\.$/, ''), cells, note: md ? `mood: ${md}` : null });
+      rows.push({ side: b ? 'VOT' : 'MOV', name: CW.sentence(t).replace(/\.$/, ''), cells, extra: true, detail: md && md.length ? [`Its mood: ${md.join('; ')}.`] : [] });
     }
     if (!rows.length) return null;
+    const weight = (r) => r.cells.reduce((a, c) => a + (c ? (c.endsWith('2') ? 2 : 1) : 0), 0) + (r.cells[sel] ? 1 : 0);
+    const moved = rows.filter((r) => r.cells.some(Boolean)).sort((a, b) => weight(b) - weight(a));
+    const shown = moved.filter((r) => !r.extra).slice(0, 6);
+    if (shown.length < 6) shown.push(...moved.filter((r) => r.extra).slice(0, 6 - shown.length));
+    const rest = rows.filter((r) => !shown.includes(r));
     const n = options.length;
-    const grid = h('div', { class: 'cw-matrix p-who', style: { gridTemplateColumns: `minmax(0,1fr) repeat(${n}, 26px)` }, role: 'table', 'aria-label': 'Who gains and who loses, by option' },
-      h('span', { class: 'hd first cw-label', role: 'columnheader' }, titleCol || 'Option'),
-      options.map((o, i) => h('span', { class: 'hd' + (i === sel ? ' on' : ''), role: 'columnheader', title: o.label }, String(i + 1))));
-    for (const r of rows) {
-      grid.appendChild(h('div', { class: 'nm' + (r.near ? ' p-nearrow' : ''), role: 'rowheader' }, h('p', {}, r.name), r.note ? h('span', { class: 'cw-note', style: 'font-size:11px' }, r.note) : null));
-      r.cells.forEach((c, i) => grid.appendChild(h('span', { class: 'c' + (i === sel ? ' on' : '') + (c ? ' p-' + c : ''), role: 'cell', 'aria-label': c === 'up' ? 'gains' : c === 'dn' ? 'loses' : 'not much moved' }, c === 'up' ? '▲' : c === 'dn' ? '▼' : '')));
-    }
-    return h('div', { class: 'cw-box', 'data-who': '' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Who gains, who loses'),
-      h('p', { class: 'cw-note', style: 'margin:4px 0 8px' }, '▲ gains or favours it; ▼ loses or opposes it. Under each name: where it stands with the President now, and how close it is to acting.'),
-      grid, options.map((o, i) => h('p', { class: 'cw-note', style: 'margin:2px 0 0', 'data-col': String(i + 1) }, `${i + 1}: ${o.label}`)));
+    const grid = (list0, label) => {
+      const g = h('div', { class: 'cw-matrix p-who', style: { gridTemplateColumns: `minmax(0,1fr) repeat(${n}, 26px)` }, role: 'table', 'aria-label': label },
+        h('span', { class: 'hd first cw-label', role: 'columnheader' }, titleCol || 'Option'),
+        options.map((o, i) => h('span', { class: 'hd' + (i === sel ? ' on' : ''), role: 'columnheader', title: o.label }, String(i + 1))));
+      for (const sd of SIDE_ORDER) {
+        const rs = list0.filter((r) => r.side === sd);
+        if (!rs.length) continue;
+        g.appendChild(h('span', { class: 'p-whohd cw-label', role: 'rowheader', style: { gridColumn: `1 / span ${n + 1}` }, 'data-who-side': sd }, SIDE_HEAD[sd]));
+        for (const r of rs) {
+          const card = r.detail && r.detail.length ? h('details', { class: 'p-whocard' }, h('summary', { 'data-who-name': '' }, r.name,
+            r.veto ? h('span', { class: 'p-vbadge', title: 'holds a veto', 'aria-label': 'holds a veto' }, 'V') : null,
+            r.near ? h('span', { class: 'p-nearmark', title: 'near breaking point', 'aria-label': 'near breaking point' }, '⚠') : null),
+            r.detail.map((t) => h('p', { class: 'cw-note', style: 'margin:2px 0 0' }, t)))
+            : h('p', { 'data-who-name': '' }, r.name);
+          g.appendChild(h('div', { class: 'nm' + (r.near ? ' p-nearrow' : ''), role: 'rowheader', 'data-who-row': '' }, card));
+          r.cells.forEach((c, i) => g.appendChild(h('span', { class: 'c' + (i === sel ? ' on' : '') + (c ? ' p-' + c.replace('2', '') : '') + (c.endsWith('2') ? ' p-strong' : ''), role: 'cell',
+            'aria-label': c.startsWith('up') ? (c === 'up2' ? 'gains much' : 'gains') : c.startsWith('dn') ? (c === 'dn2' ? 'loses much' : 'loses') : 'not much moved' },
+            c === 'up' ? '▲' : c === 'up2' ? '▲▲' : c === 'dn' ? '▼' : c === 'dn2' ? '▼▼' : '')));
+        }
+      }
+      return g;
+    };
+    const box = h('div', { class: 'cw-box', 'data-who': '' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Who gains, who loses'),
+      h('p', { class: 'cw-note', style: 'margin:4px 0 8px' }, '▲ gains or favours it; ▼ loses or opposes it (doubled: by a lot). V: holds a veto. ⚠: near breaking point. Tap a name for where it stands.'),
+      shown.length ? grid(shown, 'Who gains and who loses, by option') : h('p', { class: 'cw-note', 'data-who-none': '' }, 'No organized group is much moved either way.'),
+      options.map((o, i) => h('p', { class: 'cw-note', style: 'margin:2px 0 0', 'data-col': String(i + 1) }, `${i + 1}: ${o.label}`)));
+    const fold = (rest.length || (extraFold || []).length) ? h('details', { class: 's-fold', 'data-who-all': String(rest.length) }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:6px 0' }, `Show all (${rest.length + shown.length})`),
+      rest.length ? grid(rest, 'The other groups') : null, extraFold && extraFold.length ? h('div', {}, h('p', { class: 'cw-label', style: 'margin:6px 0 2px' }, 'Why each stands where it does'), extraFold) : null) : null;
+    if (fold) box.appendChild(fold);
+    return box;
   }
   const FR = () => (CW.names().fr_sides || {});
   function warnings(card, ex, sel) {
@@ -670,12 +730,10 @@
     if (ln && fs) fs.before(ln);
     /* v1.74 (55 q): the "who" view replaces the kit's fraction matrix (its "if you sign" lines folded beneath it) */
     const kitBox = Array.from(side.querySelectorAll('.cw-box')).find((b) => b.querySelector('.cw-matrix'));
-    const who = whoView(card.options, sel, card.actors, card.year);
-    if (who && kitBox) {
-      const ifs = Array.from(kitBox.querySelectorAll('.cw-ifsign'));
-      if (ifs.length) who.appendChild(h('details', { class: 's-fold' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:6px 0' }, 'Why each stands where it does'), ifs));
-      kitBox.replaceWith(who);
-    } else if (who) side.appendChild(who);
+    const ifs = kitBox ? Array.from(kitBox.querySelectorAll('.cw-ifsign')) : [];   // v1.76 (§18): folded under the same "Show all"
+    const who = whoView(card.options, sel, card.actors, card.year, null, ifs);
+    if (who && kitBox) kitBox.replaceWith(who);
+    else if (who) side.appendChild(who);
     side.prepend(doesBox(card.options, sel));
     for (const x of warnings(card, ex, sel)) side.prepend(x);
   };
