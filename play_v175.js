@@ -288,7 +288,7 @@
       ['The cost', `defense takes ${w.defense}% of the economy${w.defense0 !== null && w.defense0 !== undefined && w.defense0 !== w.defense ? ` (${w.defense0}% when the war began)` : ''}${(w.taxes || []).length ? `; paid for with the ${w.taxes.join(', the ')}` : '; no war tax yet'}`]] : [];
     const series = w ? w.series.map((x) => x[2]) : [];
     return h('div', { class: 'cw-box p-war', 'data-war': w ? w.key : 'done', 'data-warroom': '' },
-      h('div', { class: 'cw-between' }, h('p', { class: 'cw-label', style: 'margin:0' }, w ? `The war room · ${w.place}` : 'The wars of the run'), w ? h('span', { class: 'cw-stamp' }, 'AT WAR') : null),
+      h('div', { class: 'cw-between' }, h('p', { class: 'cw-label', style: 'margin:0' }, w ? `The war room · ${w.place}` : 'The wars since 1948'), w ? h('span', { class: 'cw-stamp' }, 'AT WAR') : null),
       w ? h('h2', { class: 'cw-h2', style: 'margin:4px 0' }, `The war in ${w.place}, year ${w.years + 1}`) : null,
       w ? h('dl', { class: 'p-wardl' }, lines.map(([k, v]) => [h('dt', {}, k), h('dd', { 'data-wf': k }, v)])) : null,
       w && series.length > 1 && CW.sparkline && !compact ? CW.sparkline({ label: 'Americans killed, in all (thousands)', years: w.series.map((x) => x[0]), values: series, unit: '', dp: 1 }) : null,
@@ -552,6 +552,10 @@
       }))),
       lsec('The historian’s ledger', 'ledger', () => h('div', {},
         h('p', { class: 'cw-note' }, 'What the period could not see, now that the run is over.'),
+        ((E.ledger77 || []).length ? h('div', { 'data-ledger77': '' }, h('p', { class: 'cw-label', style: 'margin:6px 0 2px' }, 'The record’s figures'),   // v1.77 (R26)
+          h('ul', { class: 'cw-p' }, E.ledger77.map(([yy, t]) => h('li', {}, `${yy}: ${t}`)))) : null),
+        (R.outside || []).length ? h('div', { 'data-player-acts': '' }, h('p', { class: 'cw-label', style: 'margin:6px 0 2px' }, 'Outside the run’s own logic'),   // v1.77 (R15): the meta note lives here
+          h('ul', { class: 'cw-p' }, R.outside.map((o) => h('li', {}, `${o.year}: ${clean(o.text)}`)))) : null,
         (L.ptime || []).length ? h('div', { 'data-ptime': '' }, h('p', { class: 'cw-label', style: 'margin:6px 0 2px' }, 'Political time'),
           h('ul', { class: 'cw-p' }, L.ptime.map((p) => h('li', {}, `${p.name}: ${p.label}${(CW.names().ui || {}).ptime_meaning ? ' (' + ((CW.names().ui.ptime_meaning || {})[p.label] || '') + ')' : ''}`)))) : null,
         L.hidden ? h('div', { 'data-hidden': '' }, h('p', { class: 'cw-label', style: 'margin:6px 0 2px' }, 'The hidden quantities at the end'),
@@ -640,7 +644,7 @@
       h('small', { style: 'display:block' }, [x.does ? clean(x.does) : null, `Pushed by ${x.who}.`, x.repealed ? `No longer in force: ${x.repealed}.` : null,
         x.amended ? `Amended: ${x.amended}.` : null, x.force ? `Now ${x.force}.` : null, (x.moves || []).length ? `What it moves: ${x.moves.join('; ')}.` : null].filter(Boolean).join(' ')));
     return h('section', { 'data-statutes': String(P.length) },
-      h('p', { class: 'cw-note' }, `As the desk knows it in ${sb.year}: every law passed in the run, what it does, the version passed, who pushed it, and what has become of it since.`),
+      h('p', { class: 'cw-note' }, `As the desk knows it in ${sb.year}: every law passed in these years, what it does, the version passed, who pushed it, and what has become of it since.`),
       h('p', { class: 'cw-label', style: 'margin:8px 0 2px' }, `In force (${P.filter((x) => x.in_force).length})`), h('ul', { class: 'cw-p p-plist' }, P.filter((x) => x.in_force).map(row)),
       P.some((x) => !x.in_force) ? [h('p', { class: 'cw-label', style: 'margin:8px 0 2px' }, 'Repealed'), h('ul', { class: 'cw-p p-plist' }, P.filter((x) => !x.in_force).map(row))] : null,
       F.length ? [h('p', { class: 'cw-label', style: 'margin:8px 0 2px' }, `Bills that failed (${F.length})`),
@@ -728,7 +732,8 @@
       const sv = V.served(m.name, y), lg = V.legacyOf(m.name);
       add({ id: pid(m.name), year: m.start, kind: 'President', title: `President ${m.name} (${m.party})`, fid: m.fid,
         links: Object.keys(R.nights || {}).filter((yy) => String(((R.nights[yy].result || {})[(R.nights[yy].result || {}).winner]) || '').startsWith(m.name)).map((yy) => `el-${yy}`),
-        fields: [['Terms', sv ? `${sv.label}, ${sv.detail}` : `took office in ${m.start} and left before the year was out`], ['The scholars’ verdict', lg ? `${lg.band}: ${lg.why}` : 'not yet rated']] });
+        fields: [['Terms', sv ? `${sv.label}, ${sv.detail}` : `took office in ${m.start} and left before the year was out`], ['The scholars’ verdict', lg ? `${lg.band}: ${lg.why}` : 'not yet rated']]
+          .concat((R.outside || []).filter((o) => o.old === m.name).map((o) => ['Removed by the player', `${o.year}: the player’s act, outside the run’s own logic (${{ resigns: 'he resigns', incapacitated: 'incapacitated', dies: 'he dies in office' }[o.how] || o.how})`])) });   // v1.77 (R15)
     }
     const ids = new Set(E.map((x) => x.id));   // a link only to an entry that exists (a President elected and gone before a year's paper has none)
     for (const x of E) x.links = (x.links || []).filter((l) => l && ids.has(l));
@@ -758,7 +763,7 @@
     const draw = () => S.fill(list, E.filter((e) => filt === 'all' || e.kind === filt).map(box));
     draw();
     return h('section', { class: 'p-almanac', 'data-almanac': String(E.length), id: 'p-almanac' }, h('h2', { class: 'cw-h2' }, 'The almanac'),
-      h('p', { class: 'cw-note' }, 'Every election, convention, war, law, veto, order and President of the run so far, by year. Open an entry for its box and its links.'),
+      h('p', { class: 'cw-note' }, 'Every election, convention, war, law, veto, order and President so far, by year. Open an entry for its box and its links.'),
       h('p', { class: 'cw-p' }, 'Show ', h('select', { 'aria-label': 'Kind', onchange: (ev) => { filt = ev.target.value; draw(); } }, h('option', { value: 'all' }, 'everything'), kinds.map((k) => h('option', { value: k }, k)))), list);
   };
   /* the primaries map of a reformed convention, from its own board (the convention screen's map, skipped to the nominee) */

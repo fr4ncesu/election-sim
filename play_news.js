@@ -330,7 +330,12 @@
     const whyText = leadOwn ? T.why : why1.slice(1).join(' ') || T.why;
     const fight = isLaw ? lawFight(R, y, e) : null;
     const st = fight && fight.b ? { gains: fight.b.gains, loses: fight.b.loses } : {};
-    const wins = isLaw ? (failed ? st.loses : st.gains) : null, loses = isLaw ? (failed ? st.gains : st.loses) : null;
+    const sd7 = m.sides77 || e.sides77 || null;   // v1.77 (R8): the engine's sides where the kind has no record of its own
+    const T7 = Object.assign({}, T);
+    if (!isLaw && sd7 && sd7.wins && (!T.wins || m.sides77 || /tier/.test(key))) { T7.wins = sd7.wins.map(plainGroup).join(', '); T7.loses = sd7.loses.map(plainGroup).join(', '); }
+    const noneWhy = sd7 && sd7.none ? `No side clearly: ${sd7.none}.` : 'No side clearly.';
+    const lw = isLaw && !(st.gains || st.loses) && sd7 && sd7.wins ? sd7 : null;   // v1.77 (R8): a law with no record of its own
+    const wins = isLaw ? (lw ? lw.wins : failed ? st.loses : st.gains) : null, loses = isLaw ? (lw ? lw.loses : failed ? st.gains : st.loses) : null;
     const moved = sidesMoved(R, y);
     const ans = m.answered && m.answered.answer ? `Your answer: ${clean(m.answered.answer)}.` : null;
     return art('setpiece', 'A turning point',
@@ -340,8 +345,9 @@
       h('h3', {}, isLaw ? 'The fight' : 'How it came to this'), h('div', { 'data-part': 'fight' }, fight ? fight.box : trigger(R, m, e)),
       h('h3', {}, 'Why it matters'), h('p', { class: 'cw-p', 'data-part': 'why' }, whyText),
       h('h3', {}, 'Who wins and who loses'), h('div', { 'data-part': 'sides' },
-        h('p', { class: 'cw-p', style: 'margin:0' }, h('b', {}, 'Wins: '), (wins && wins.length ? CW.sentence((Array.isArray(wins) ? wins : [wins]).map(plainGroup).join(', ')) : T.wins ? sent(T.wins) : 'No side clearly.')),
-        h('p', { class: 'cw-p', style: 'margin:2px 0 0' }, h('b', {}, 'Loses: '), (loses && loses.length ? CW.sentence((Array.isArray(loses) ? loses : [loses]).map(plainGroup).join(', ')) : T.loses ? sent(T.loses) : 'No side clearly.')),
+        h('p', { class: 'cw-p', style: 'margin:0', 'data-wins': '' }, h('b', {}, 'Wins: '), (wins && wins.length ? CW.sentence((Array.isArray(wins) ? wins : [wins]).map(plainGroup).join(', ')) : T7.wins ? sent(T7.wins) : noneWhy)),
+        h('p', { class: 'cw-p', style: 'margin:2px 0 0', 'data-loses': '' }, h('b', {}, 'Loses: '), (loses && loses.length ? CW.sentence((Array.isArray(loses) ? loses : [loses]).map(plainGroup).join(', ')) : T7.loses ? sent(T7.loses) : noneWhy)),
+        sd7 && (sd7.changes || []).length ? h('p', { class: 'cw-p', style: 'margin:4px 0 0', 'data-changes': '' }, h('b', {}, 'What changes: '), CW.sentence(sd7.changes.join('; '))) : null,
         moved.length ? h('p', { class: 'cw-note', style: 'margin:4px 0 0' }, moved.join(' ')) : null),
       failed ? [h('h3', {}, 'Who killed it, and what now'), h('p', { class: 'cw-p', 'data-part': 'defeat' },
         `It died ${fight ? fight.where : 'in Congress'}. Its backers will press again; the President’s capital spent on it is gone for this year.`)] : null,
@@ -402,7 +408,7 @@
           h('p', { class: 'p-tagline', style: 'margin:0' }, t ? h('span', { class: 'p-mark', 'aria-label': t }, t === 'good news' ? '▲' : '▼') : null, ' ', tag),
           h('p', { class: 'cw-p', style: 'margin:2px 0 0', 'data-story': '' }, sent(withStatus(pubText(e))), t ? h('span', { class: t === 'good news' ? 'good' : 'bad' }, t === 'good news' ? 'good news for the President' : 'bad news for the President') : null));
       }) : h('p', { class: 'cw-note' }, 'Nothing you decided came to a head since the last paper.'),
-      (m.lines || []).map((l) => h('p', { class: 'cw-p p-clip', 'data-linechange': '' }, `The President changes his ${l.family}: from “${l.was}” to “${l.stance}”${l.adapting ? ', after conditions changed' : ', with nothing new to point to'}.`))),
+      (m.line_changes || []).filter((l) => l && l.family && l.was && l.stance).map((l) => h('p', { class: 'cw-p p-clip', 'data-linechange': '' }, `The President changes his ${l.family}: from “${l.was}” to “${l.stance}”${l.adapting ? ', after conditions changed' : ', with nothing new to point to'}.`))),
       strip(R, y),
       (m.rungs || []).length ? h('div', { 'data-part': 'stand' }, h('h2', { class: 'cw-h2' }, 'Where they stand'),
         m.rungs.map((r) => h('p', { class: 'cw-p p-clip' }, `${r.side} ${r.does} (it ${CW.word('rungs', r.was)} a year ago).`))) : null,
@@ -544,9 +550,13 @@
   M.PAPERS.tier = (R, m) => {
     const r = m.rule || {}, y = m.year;
     const t = `${CW.nm('fractions', m.fraction)} ${m.now === 'Veto' ? 'now holds a veto' : m.was === 'Veto' ? 'loses its veto' : `now ${CW.nm('tiers', m.now)}`}`;
-    const kids = [h('p', { class: 'cw-p cw-lead' }, `${CW.nm('fractions', m.fraction)}: from “${CW.nm('tiers', m.was)}” to “${CW.nm('tiers', m.now)}”.`),
+    const c7 = m.cause77 || null, sd7 = m.sides77 || null;   // v1.77 (R24 a, R25 a, R8): the cause, and the sides across from it
+    const kids = [h('p', { class: 'cw-p cw-lead' }, c7 && c7.line ? c7.line : `${CW.nm('fractions', m.fraction)}: from “${CW.nm('tiers', m.was)}” to “${CW.nm('tiers', m.now)}”.`),
+      c7 && c7.line ? h('p', { class: 'cw-note', 'data-tier-cause': c7.kind }, `${CW.nm('fractions', m.fraction)}: from “${CW.nm('tiers', m.was)}” to “${CW.nm('tiers', m.now)}”.`) : null,
       r.rule ? h('p', { class: 'cw-p', 'data-part': 'rule' }, r.rule) : null, r.reads ? h('p', { class: 'cw-p' }, r.reads) : null];
     if (m.setpiece) return setpiece(R, m, { year: y, kind: 'organized_business_now_holds', text: t + '.', data: {} }, h('div', {}, kids));
+    if (sd7 && sd7.wins) kids.push(h('div', { 'data-part': 'sides' }, h('p', { class: 'cw-p', style: 'margin:0', 'data-wins': '' }, h('b', {}, 'Wins: '), CW.sentence(sd7.wins.map(plainGroup).join(', '))),
+      h('p', { class: 'cw-p', style: 'margin:2px 0 0', 'data-loses': '' }, h('b', {}, 'Loses: '), CW.sentence(sd7.loses.map(plainGroup).join(', ')))));
     return art('tier', LAB.tier, ...headOf(R, y, LAB.tier, t), ...kids);
   };
   M.PAPERS.third = (R, m) => {
@@ -579,40 +589,59 @@
   }
   /* v1.74 (PrimPlay 55 v): when the President's top options sit within the margin, the card names them, each with its
      reason, and marks the rest "unlike him"; only when every option is within it does it read "No lean" */
+  /* v1.77 (Review_v176 R13, Labor_Run_Notes §23 a): never "no lean". A close call names the options and why each fits
+     him; when his positions don't decide, the next signal there is (his own record, his party's centre, his wing's
+     backers), said as such; the war line's stance card by the ladder's rule, and positions pulling both ways said in words */
   function leanLine(ex, labels) {
     const l = ex && ex.lean;
     if (!l) return null;
-    const nm = (i) => labels[i] || (l.kind === 'ladder' ? 'step ' + i : 'option ' + (i + 1));
+    const nm = (i) => clean(String(labels[i] || (l.kind === 'ladder' ? 'step ' + i : 'option ' + (i + 1))).split(': now,')[0]);
     if (l.close && (l.near || []).length) {
-      if (l.all) return h('p', { class: 'p-lean', 'data-lean': 'none' }, h('b', {}, 'No lean: '), 'any of these fits his record.');
-      return h('div', { class: 'p-lean', 'data-lean': 'close' }, h('p', { style: 'margin:0' }, h('b', {}, 'He could go either way between '), l.near.map((x) => nm(x.i)).join(l.near.length > 2 ? ', ' : ' and ') + '.'),
+      const names = l.near.map((x) => nm(x.i));
+      const head = l.signal ? h('p', { style: 'margin:0' }, h('b', {}, sent(l.signal)), l.decider === 'both' ? ` On this one he could go either way between ${names.join(names.length > 2 ? ', ' : ' and ')}.` : '')
+        : h('p', { style: 'margin:0' }, h('b', {}, 'He could go either way between '), names.join(names.length > 2 ? ', ' : ' and ') + '.');
+      return h('div', { class: 'p-lean', 'data-lean': l.decider || 'close' }, head,
         h('ul', { style: 'margin:2px 0 0;padding-left:1.1em' }, l.near.map((x) => h('li', { 'data-near': String(x.i) }, `${nm(x.i)}: ${x.reason}.`))),
-        null);   // v1.76 (Labor_Run_Notes §18 item 6): "unlike him" dropped: the close options are named, the rest left unmarked
+        (l.tip || []).length ? h('p', { class: 'cw-note', style: 'margin:2px 0 0', 'data-tip': '' }, `What would tip it: ${l.tip.join('; ')}.`) : null,
+        l.pick !== undefined && l.pick !== null && l.decider !== 'both' ? h('p', { class: 'cw-note', style: 'margin:2px 0 0', 'data-lean-pick': String(l.pick) }, `So he leans to ${nm(l.pick)}.`) : null);
     }
-    const txt = l.kind === 'ladder' ? `The President leans: ${labels[l.top] || 'step ' + l.top} (${l.reason}).` : `The President leans: ${labels[l.top] || ''}. Why: ${l.reason}.`;
-    return h('p', { class: 'p-lean', 'data-lean': '' }, h('b', {}, txt.split(':')[0] + ':'), txt.slice(txt.indexOf(':') + 1));
+    const why = l.reason || 'it fits his positions';
+    return h('p', { class: 'p-lean', 'data-lean': l.decider || '' }, h('b', {}, 'The President leans: '), `${nm(l.top)}${l.kind === 'ladder' ? '' : '.'} ${l.kind === 'ladder' ? `(${why}).` : `Why: ${why}.`}`);
   }
+  /* v1.77 (Review_v176 R19): "His record" reads only the sitting President's own lines; a line set by a predecessor that
+     is still in force is labelled inherited, and never counts as his for "changes his line" */
   function recordLine(ex, chosenKey) {
     const r = ex && ex.record;
     if (!r) return null;
-    const fam = CW.nm('families', r.family) || r.family;
-    const changes = chosenKey && chosenKey !== r.stance;
-    return h('div', { class: 'p-lean', 'data-record': '' }, h('p', { style: 'margin:0' }, h('b', {}, 'Your record: '), `in ${r.year} you set the ${fam} at “${r.label}”.`),
-      changes ? h('p', { class: 'p-warn' }, r.tripped ? 'This changes your line. Conditions have changed, so it reads as adapting.' : 'This changes your line with nothing new to point to.') : null);
+    const fam = CW.nm('families', r.family) || r.famname || r.family;
+    const own = r.stance !== undefined && r.stance !== null;
+    const changes = own && chosenKey && chosenKey !== r.stance;
+    const earlier = (r.mine || []).filter((m) => !(own && m[0] === r.year && m[1] === r.label));
+    return h('div', { class: 'p-lean', 'data-record': own ? 'own' : 'inherited' },
+      own ? h('p', { style: 'margin:0' }, h('b', {}, 'His record: '), `in ${r.year} he set the ${fam} at “${r.label}”.`) : null,
+      earlier.length ? h('p', { class: 'cw-note', style: 'margin:2px 0 0' }, `${own ? 'Earlier' : 'His record'} in his presidency: ${earlier.map((m) => `${m[0]}, “${m[1]}”`).join('; ')}.`) : null,
+      r.inherited ? h('p', { class: own ? 'cw-note' : '', style: 'margin:2px 0 0', 'data-inherited': String(r.inherited.year || '') }, h('b', {}, 'Inherited: '),
+        `the line set ${r.inherited.by ? `by President ${r.inherited.by} ` : ''}in ${r.inherited.year}, “${r.inherited.label}”, is still in force.`) : null,
+      changes ? h('p', { class: 'p-warn' }, r.tripped ? 'This changes his line. Conditions have changed, so it reads as adapting.' : 'This changes his line with nothing new to point to.') : null);
   }
   /* v1.74 (PrimPlay 55 q, s): "What each option does" keeps only what moves in the world (→) and, for a two-step
      choice, what comes next; who gains and who loses is the "who" view's alone */
-  function doesBox(options, sel, fmt) {
+  /* v1.77 (Review_v176 R21): each option's line names what it moves (the bridge's words from its stakes record and its
+     callback; a later effect says so), never the old filler; an option that moves nothing beyond who gains and loses
+     has no line, and with none the box is left out */
+  function doesBox(options, sel, fmt, mv) {
+    const rows = options.map((o, i) => {
+      const st = o.stakes || {};
+      const ws = mv && mv[i] ? mv[i].map(([t, later]) => (later && !/\b(year|term|later|next|over|while|until|from|if|once)\b/i.test(t) ? 'in time: ' + t : t))
+        : CW.moves(st.moves || {}).concat(CW.clientBand ? CW.clientBand(st.moves || {}) : []);
+      const nx = /^What comes next/.test(String(st.does || '')) ? st.does : null;
+      return { o, i, ws, nx };
+    });
+    if (!rows.some((r) => r.ws.length || r.nx)) return null;
     return h('div', { class: 'cw-box', 'data-does': '' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'What each option does'),
-      h('dl', { class: 'p-does' }, options.map((o, i) => {
-        const st = o.stakes || {};
-        const mv = CW.moves(st.moves || {}).concat(CW.clientBand ? CW.clientBand(st.moves || {}) : []);
-        const nx = /^What comes next/.test(String(st.does || '')) ? st.does : null;
-        return [h('dt', { style: i === sel ? 'text-decoration:underline' : null }, fmt ? fmt(o, i) : o.label),
-          h('dd', {}, mv.length ? h('span', { class: 'p-moves' }, mv.map((x) => h('span', { class: 'p-mv' }, '→ ' + x))) : null,
-            nx ? h('span', { class: 'p-next', 'data-next': '' }, ' ' + CW.sentence(nx)) : null,
-            !mv.length && !nx ? h('span', { class: 'cw-note' }, 'Nothing in the world moves at once; who gains and loses is in the “who” view.') : null)];
-      })));
+      h('dl', { class: 'p-does' }, rows.filter((r) => r.ws.length || r.nx).map(({ o, i, ws, nx }) => [h('dt', { style: i === sel ? 'text-decoration:underline' : null }, fmt ? fmt(o, i) : o.label),
+        h('dd', { 'data-moves': String(ws.length) }, ws.length ? h('span', { class: 'p-moves' }, ws.map((x) => h('span', { class: 'p-mv' }, '→ ' + x))) : null,
+          nx ? h('span', { class: 'p-next', 'data-next': '' }, ' ' + CW.sentence(nx)) : null)])));
   }
   /* v1.74 (PrimPlay 55 q): one "who" view. Rows: the organized interests (the stance matrix's fractions) and every voter
      group or movement an option's stakes name; columns: the options; each cell ▲ (gains, favours it), ▼ (loses, opposes
@@ -694,6 +723,63 @@
     if (fold) box.appendChild(fold);
     return box;
   }
+  /* v1.77 (Review_v176 R23, Labor_Run_Notes §21): the rows from the engine's own groups, computed for every option (the
+     bridge's fix6.who): the four organized interests and two or three voter groups an option moves most, by their plain
+     names, grouped by side; the stakes record's own groups as notes in the row's tap card; on a war line, the theater's
+     rent holder and the antiwar side with their reasons. An option nothing moves says so. */
+  function whoView77(w, options, sel, year, titleCol, extraFold) {
+    if (!w) return null;
+    const R = S.data.runs.live || {}, x = ((R.years || {})[String(year)] || {}).x73 || {};
+    const fs = FR(), sideOf = (nm) => Object.keys(fs).find((k) => fs[k].actors.includes(nm));
+    const n = options.length;
+    const deco = (r) => {
+      const nm = r.key.startsWith('fr:') ? r.key.slice(3) : null, sd = nm ? sideOf(nm) : null, f = sd ? (x.fr || {})[sd] : null;
+      const tr = nm ? ((x.tiers || {})[nm] || {}) : {};
+      const near = !!(f && /breaking/.test(f.band || ''));
+      const detail = [r.why ? CW.sentence(`${CW.nm('fractions', r.name) || r.name} ${r.why}`) : null,
+        nm && tr.tier ? `${CW.nm('fractions', nm)} ${CW.nm('tiers', tr.tier)}.` : null,
+        tr.rule || null, f ? `${f.side} now ${CW.word('rungs', f.rung)}${f.band ? ` (${f.band})` : ''}.` : null,
+        (r.notes || []).length ? `Among them: ${r.notes.map(plainGroup).join('; ')}.` : null].filter((t) => t && t.length > 2);
+      return Object.assign({}, r, { near, detail, name: r.key.startsWith('fr:') ? CW.nm('fractions', r.name) || r.name : r.name });
+    };
+    const shown = (w.rows || []).map(deco), rest = (w.rest || []).map(deco);
+    const SIDE77 = { CAP: 'Capital', LAB: 'Labor', SEC: 'The state', SOU: 'The South’s old order', MOV: 'Movements', VOT: 'Voters' };
+    const grid = (list0, label) => {
+      const g = h('div', { class: 'cw-matrix p-who', style: { gridTemplateColumns: `minmax(0,1fr) repeat(${n}, 26px)` }, role: 'table', 'aria-label': label },
+        h('span', { class: 'hd first cw-label', role: 'columnheader' }, titleCol || 'Option'),
+        options.map((o, i) => h('span', { class: 'hd' + (i === sel ? ' on' : ''), role: 'columnheader', title: o.label }, String(i + 1))));
+      for (const sd of ['CAP', 'LAB', 'SEC', 'SOU', 'MOV', 'VOT']) {
+        const rs = list0.filter((r) => r.side === sd);
+        if (!rs.length) continue;
+        g.appendChild(h('span', { class: 'p-whohd cw-label', role: 'rowheader', style: { gridColumn: `1 / span ${n + 1}` }, 'data-who-side': sd }, SIDE77[sd]));
+        for (const r of rs) {
+          const card = r.detail.length ? h('details', { class: 'p-whocard' }, h('summary', { 'data-who-name': '' }, r.name,
+            r.veto ? h('span', { class: 'p-vbadge', title: 'holds a veto', 'aria-label': 'holds a veto' }, 'V') : null,
+            r.near ? h('span', { class: 'p-nearmark', title: 'near breaking point', 'aria-label': 'near breaking point' }, '⚠') : null),
+            r.detail.map((t) => h('p', { class: 'cw-note', style: 'margin:2px 0 0' }, t)))
+            : h('p', { 'data-who-name': '' }, r.name);
+          g.appendChild(h('div', { class: 'nm' + (r.near ? ' p-nearrow' : ''), role: 'rowheader', 'data-who-row': r.key }, card));
+          r.cells.forEach((c, i) => g.appendChild(h('span', { class: 'c' + (i === sel ? ' on' : '') + (c ? ' p-' + c.replace('2', '') : '') + (c.endsWith('2') ? ' p-strong' : ''), role: 'cell',
+            'aria-label': c.startsWith('up') ? (c === 'up2' ? 'gains much' : 'gains') : c.startsWith('dn') ? (c === 'dn2' ? 'loses much' : 'loses') : 'not much moved' },
+            c === 'up' ? '▲' : c === 'up2' ? '▲▲' : c === 'dn' ? '▼' : c === 'dn2' ? '▼▼' : '')));
+        }
+      }
+      return g;
+    };
+    const box = h('div', { class: 'cw-box', 'data-who': '77' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Who gains, who loses'),
+      h('p', { class: 'cw-note', style: 'margin:4px 0 8px' }, '▲ gains or favours it; ▼ loses or opposes it (doubled: by a lot). V: holds a veto. ⚠: near breaking point. Tap a name for why.'),
+      shown.length ? grid(shown, 'Who gains and who loses, by option') : null,
+      options.map((o, i) => h('p', { class: 'cw-note', style: 'margin:2px 0 0', 'data-col': String(i + 1) }, `${i + 1}: ${o.label}`,
+        (w.none || []).includes(i) ? h('span', { 'data-who-none': String(i) }, (w.one || []).includes(i) ? ' (it moves only one side: the others are not much moved by this choice)' : ' (no organized interest or voting group is moved by this choice)') : null)));
+    const homeless = (w.homeless || []).filter((x) => x[0]);
+    if (rest.length || homeless.length || (extraFold || []).length) {
+      box.appendChild(h('details', { class: 's-fold', 'data-who-all': String(rest.length) }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:6px 0' }, `Show all (${rest.length + shown.length})`),
+        rest.length ? grid(rest, 'The other groups') : null,
+        homeless.length ? h('p', { class: 'cw-note', style: 'margin:6px 0 0', 'data-who-other': '' }, 'Also named: ' + homeless.map(([t, i, sg]) => `${plainGroup(t)} (${sg > 0 ? '▲' : '▼'} ${i + 1})`).join('; ') + '.') : null,
+        extraFold && extraFold.length ? h('div', {}, h('p', { class: 'cw-label', style: 'margin:6px 0 2px' }, 'Why each stands where it does'), extraFold) : null));
+    }
+    return box;
+  }
   const FR = () => (CW.names().fr_sides || {});
   function warnings(card, ex, sel) {
     const near = (ex && ex.near) || {};
@@ -731,10 +817,12 @@
     /* v1.74 (55 q): the "who" view replaces the kit's fraction matrix (its "if you sign" lines folded beneath it) */
     const kitBox = Array.from(side.querySelectorAll('.cw-box')).find((b) => b.querySelector('.cw-matrix'));
     const ifs = kitBox ? Array.from(kitBox.querySelectorAll('.cw-ifsign')) : [];   // v1.76 (§18): folded under the same "Show all"
-    const who = whoView(card.options, sel, card.actors, card.year, null, ifs);
+    const x7 = (ex && ex.x77) || {};
+    const who = x7.who ? whoView77(x7.who, card.options, sel, card.year, null, ifs) : whoView(card.options, sel, card.actors, card.year, null, ifs);
     if (who && kitBox) kitBox.replaceWith(who);
     else if (who) side.appendChild(who);
-    side.prepend(doesBox(card.options, sel));
+    const db = doesBox(card.options, sel, null, x7.moves);
+    if (db) side.prepend(db);
     for (const x of warnings(card, ex, sel)) side.prepend(x);
   };
   CW.stanceHook = (r, x, sel, memo, side) => {
@@ -748,9 +836,11 @@
     const rc = recordLine(ex, (x.rows[sel] || {}).key);
     if (rc) memo.prepend(rc);
     /* v1.74 (55 s): the standing-order card's "who" view, from each line's own stakes record; its "does" keeps the moves */
-    const who = whoView(rows, sel, null, r.year, 'Line');
+    const x7 = (ex && ex.x77) || {};
+    const who = x7.who ? whoView77(x7.who, rows, sel, r.year, 'Line') : whoView(rows, sel, null, r.year, 'Line');
     if (who) side.prepend(who);
-    side.prepend(doesBox(rows, sel));
+    const db = doesBox(rows, sel, null, x7.moves);
+    if (db) side.prepend(db);
   };
 })();
 

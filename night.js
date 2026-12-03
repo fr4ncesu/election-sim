@@ -114,7 +114,7 @@
         { label: 'Too close to call', swatches: [{ cls: 't-paper', close: true }] },
         { label: 'Polls open', swatches: [{ cls: 't-open' }] }, L.NOT_YET].concat(r.thirds && r.thirds.length ? [{ label: 'Third party (hatched)', swatches: [{ cls: 't-T', pat: true, v: 'T' }] }] : []) });
       const closing = h('div', { class: 'cw-box cw-closing' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Polls closing'),
-        h('p', { class: 'cw-data', style: 'margin:2px 0 4px' }, 'Eastern time; states per batch'),
+        h('p', { class: 'cw-data', style: 'margin:2px 0 4px' }, 'Eastern time; states per round of returns'),
         batches.map((b, i) => h('div', { class: 'row' + (i < k ? ' done' : '') },
           h('i', { class: 'dot', 'aria-hidden': 'true' }), h('span', { class: 'nm' }, b.times.join(', ')),
           h('span', { class: 'cw-data' }, `${b.states.length} · ${b.states.reduce((a, ab) => a + evs(ab), 0)} EV`),
@@ -126,7 +126,7 @@
         h('div', { class: 'cw-between', style: 'margin:0 0 6px' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Election night'),
           h('div', { class: 'cw-row' }, h('span', { class: 'cw-chip tint' }, chip), k > 0 ? h('span', { class: 'cw-stamp' + (S.called ? ' thump' : '') }, S.called ? 'CALLED' : 'RETURNS IN') : null)),
         h('h1', { class: 'cw-h1', 'aria-live': 'polite' }, head),
-        h('p', { class: 'cw-note', style: 'margin:0 0 4px' }, 'The headline is rewritten after each batch from the electoral count and the closest races.'),
+        h('p', { class: 'cw-note', style: 'margin:0 0 4px' }, 'The headline is rewritten after each round of returns from the electoral count and the closest races.'),
         CW.tally({ title: 'Electoral votes', segments: segs, total, line: { value: total / 2, label: `${r.need} to win` }, both: true }),
         /* v1.73 (PrimPlay 16): the map at the full width, the buttons directly under it, the closing list and the wire
            below as secondary boxes (a grid at Wide, stacked narrower) */

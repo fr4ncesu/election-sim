@@ -135,7 +135,7 @@
 
   /* ------------------------------------------------------------------ the pre-game question (asked before the run exists) */
   function pregamePaper(req) {
-    const card = { title: req.title, kind: 'fork', year: 1948, preview: false, planned: null, ctx: { president: null, term: null, actors: {} },
+    const card = { title: req.title, kind: 'fork', year: 1948, preview: false, planned: null, ctx: { president: null, term: null, actors: {} }, pl: { extra: req.extra || null },   // v1.77 (R21): what each option moves
       options: req.options.map((o) => ({ label: o.label, stakes: o.stakes ? { pro: o.stakes.pro, con: o.stakes.con, gains: o.stakes.gains, loses: o.stakes.loses } : null })) };
     const doc = CW.decisionCard(card, { selected: Math.max(0, req.options.findIndex((o) => o.key === req.suggested)), onSign: (sel) => answer(req.options[sel].key) });
     S.fill($('screen'), h('div', { class: 's-desk' }, h('div', { class: 's-main' }, doc)));
@@ -240,7 +240,7 @@
   /* v1.75 (Fix3 §7 item 1): every save carries the build it was made on; a save from before v1.74 (no stamp: v1.73 and
      earlier saved none) is converted in the Worker first (the one-bill questions v1.74 added answered "push it", as the
      older build did, its "push neither" answers kept as they were), and the loader says so plainly */
-  const BUILD = P.BUILD = 'v1.75';
+  const BUILD = P.BUILD = 'v1.77';
   const olderBuild = (b) => { if (!b) return true; const v = String(b).replace(/^v/, '').split('-')[0].split('.').map(Number); return v[0] < 1 || (v[0] === 1 && v[1] < 74); };
   function loadNote(parts) {
     const box = $('p-loadnote');

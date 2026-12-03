@@ -340,17 +340,59 @@
         chart.appendChild(CW.tally({ title: `After primary window ${k + 1} (${(w.states || []).length} states)`, total: cv.total, segments: segs, line: { value: cv.needed, label: `${cv.needed} to nominate` } }));
         if ((w.out || []).length) chart.appendChild(h('p', { class: 'cw-note p-shift' }, `Out of the race after this window: ${w.out.map(nm).join(', ')}.`));
       });
+      /* v1.77 (Review_v176 R17): the season ended when the rivals conceded; the remaining states held their primaries
+         for the presumptive nominee, uncontested, so the map is complete and the count runs to the convention */
+      const won = Object.values(cum).reduce((a, b) => a + b, 0), rest = Math.round((cv.total || 0) - won);
+      if (rest > 0 && (cv.windows || []).length) {
+        cum[nom] = (cum[nom] || 0) + rest;
+        const segs = Object.keys(cum).sort((a, b) => (rank[a] ?? 9) - (rank[b] ?? 9)).map((fid) => ({ label: nm(fid) + (fid === nom ? ' (nominee)' : ''), value: Math.round(cum[fid]), party: WCLS[(by[fid] || {}).wing] || party }));
+        chart.appendChild(h('p', { class: 'cw-p p-shift', 'data-conceded': String(cv.windows.length) }, `After primary window ${cv.windows.length}, ${nm(nom)}’s rivals withdrew: the nomination is his. The states still to vote held their primaries for him, uncontested.`));
+        chart.appendChild(CW.tally({ title: 'With the uncontested primaries', total: cv.total, segments: segs, line: { value: cv.needed, label: `${cv.needed} to nominate` } }));
+        cv._uncontested = rest;
+      }
+    }
+    /* v1.77 (Review_v176 R6 item 3): the first ballot as a roll call, delegation by delegation in the roll's order, the
+       running count against the majority line; step through it, or skip to the result */
+    if (ballots && (cv.roll_st || [])[0] && cv.votes77) {
+      const st0 = cv.roll_st[0], order0 = Object.keys(st0).sort((a, b) => String(CW.nm('states', a)).localeCompare(String(CW.nm('states', b))));
+      const rc = h('div', { class: 'cw-box', 'data-rollcall': String(order0.length) });
+      let k = 0;
+      const drawRoll = () => {
+        const cnt = {};
+        for (const ab of order0.slice(0, k)) cnt[st0[ab]] = (cnt[st0[ab]] || 0) + (cv.votes77[ab] || 0);
+        const segs = Object.keys(cv.first).sort((a, b) => rank[a] - rank[b]).map((fid) => ({ label: nm(fid), value: Math.round(cnt[fid] || 0), party: WCLS[(by[fid] || {}).wing] || party }));
+        const last = order0.slice(Math.max(0, k - 3), k).reverse();
+        S.fill(rc, h('p', { class: 'cw-label', style: 'margin:0' }, `Ballot 1, the roll call: ${k} of ${order0.length} delegations`),
+          CW.tally({ title: 'The running count', total: cv.total, segments: segs, line: { value: cv.needed, label: `${cv.needed} to nominate` } }),
+          last.length ? h('ul', { class: 'cw-p', style: 'margin:4px 0 0;padding-left:1.1em', 'data-roll-last': '' }, last.map((ab) => h('li', {}, `${CW.nm('states', ab)} casts ${cv.votes77[ab] || 0} votes for ${nm(st0[ab])}.`))) : null,
+          k < order0.length ? h('p', { style: 'margin:6px 0 0' }, h('button', { type: 'button', class: 'cw-btn ghost', 'data-roll-next': '', onclick: () => { k += 1; drawRoll(); } }, 'Next delegation'), ' ',
+            h('button', { type: 'button', class: 'cw-btn ghost', onclick: () => { k = Math.min(order0.length, k + 10); drawRoll(); } }, 'Next ten'), ' ',
+            h('button', { type: 'button', class: 'cw-btn ghost', 'data-roll-end': '', onclick: () => { k = order0.length; drawRoll(); } }, (cv.ballots || 1) > 1 ? 'To the end of ballot 1' : 'Skip to the nominee'))
+            : h('p', { class: 'cw-p', style: 'margin:6px 0 0', 'data-roll-done': '' }, (cv.ballots || 1) > 1 ? 'No one has a majority: the brokers move between ballots, and the next ballot follows (the chart above).' : `${nm(nom)} has the majority on the first ballot.`));
+      };
+      drawRoll();
+      chart.prepend(rc);
     }
     /* the delegations on the map, by whom they voted for, with a slider over the ballots (or the windows) */
     const stages = ballots ? (cv.roll_st || []) : (cv.windows || []).map((w) => w.st || {});
+    if (!ballots && cv._uncontested && stages.length) {   // v1.77 (R17): the full map, the uncontested states marked
+      const all = Object.assign({}, ...stages);
+      const nights = Object.keys(R.nights || {}).map(Number).filter((x) => x <= y).sort((a, b) => b - a);
+      const pool = nights.length ? Object.keys(((R.nights[String(nights[0])] || {}).result || {}).states || {}) : (S.data.tiles || []).map((t) => t.ab);
+      const unc = {};
+      for (const ab of pool) if (!(ab in all) && ab !== 'DC') unc[ab] = 'u:' + nom;
+      stages.push(Object.assign({}, all, unc));
+    }
     const mapBox = h('div', { 'data-part': 'map' });
     let at = stages.length ? (ballots ? 0 : stages.length - 1) : -1;   // after reform the finished primaries first (Labor_Run_Notes §5)
     const legend = [nom].concat(order.filter((x) => x !== nom)).map((fid) => ({ label: nm(fid) + ((by[fid] || {}).wingname ? `, ${(by[fid] || {}).wingname}` : '') + (fid === nom ? ' (nominee)' : ''), swatches: [{ cls: cls(fid), v: CW.initials(nm(fid)) }] }));   // every candidate named, with his wing (Labor_Run_Notes §5)
     const drawMap = () => {
       const st = stages[at] || {};
       const cells = {};
-      for (const [ab, fid] of Object.entries(st)) cells[ab] = { cls: cls(fid), v: CW.initials(nm(fid)), line: `${CW.nm('states', ab)} · ${ballots ? 'voted' : 'won'} for ${nm(fid)}` };
-      const title = ballots ? (at === 0 ? 'The delegations on the first ballot' : at === stages.length - 1 ? 'The delegations on the last ballot' : `The delegations on ballot ${at + 1}`) : `The states won through primary window ${at + 1}`;
+      for (const [ab, fid0] of Object.entries(st)) { const u = String(fid0).startsWith('u:'), fid = u ? String(fid0).slice(2) : fid0;
+        cells[ab] = { cls: cls(fid) + (u ? ' p-uncontested' : ''), v: CW.initials(nm(fid)), line: `${CW.nm('states', ab)} · ${ballots ? 'voted' : u ? 'an uncontested primary' : 'won'} for ${nm(fid)}`, uncontested: u || undefined }; }
+      const title = ballots ? (at === 0 ? 'The delegations on the first ballot' : at === stages.length - 1 ? 'The delegations on the last ballot' : `The delegations on ballot ${at + 1}`)
+        : cv._uncontested && at === stages.length - 1 ? 'Every state, with the uncontested primaries (lighter)' : `The states won through primary window ${at + 1}`;
       S.fill(mapBox, CW.tileMap({ tiles: S.data.tiles, cells, title, legend }),
         stages.length > 1 ? h('label', { class: 'p-slider' }, h('span', { class: 'cw-label' }, ballots ? 'Ballot' : 'Window'),
           h('input', { type: 'range', min: 0, max: stages.length - 1, value: at, 'aria-label': ballots ? 'Ballot' : 'Window', oninput: (e) => { at = +e.target.value; drawMap(); } }),

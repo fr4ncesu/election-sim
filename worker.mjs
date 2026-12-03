@@ -105,6 +105,10 @@ self.onmessage = async (e) => {
       // v1.75 (Fix3 §7 item 1): every save stamped with this build; a converted save's answers under v1.73's rules kept
       const cf = { preset: c.preset, seed: c.seed | 0, contingency: c.contingency || 1, settings: c.settings || {}, build: play.BUILD };
       if (c.legacy) cf.legacy = c.legacy;
+      // v1.77 (R3, R12): a save made before v1.77 replays its own answers under v1.76's convention rules
+      const bv = String(c.build || '').replace(/^v/, '').split('-')[0].split('.').map(Number);
+      const pre77 = (c.answers || []).length && (!c.build || bv[0] < 1 || (bv[0] === 1 && bv[1] < 77));
+      if (pre77 && !(c.legacy && c.legacy.r77 !== undefined)) cf.legacy = Object.assign({}, c.legacy || {}, { r77: c.answers.length });
       if (c.hist_at !== undefined && c.hist_at !== null) cf.hist_at = c.hist_at;   // v1.75: a loaded game's first question carries its past files
       game = { preset: c.preset, seed: c.seed | 0, text: false, live: true, cfg: cf,
                answers: (c.answers || []).slice(), removals: (c.removals || []).slice(), hashes: [], resolve: null };

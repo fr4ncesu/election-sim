@@ -294,7 +294,7 @@
     if (p.key === 'capital') {
       for (const o of (m.x76 || {}).owners || []) box.appendChild(h('div', { class: 'p-clip', 'data-owner': o.key }, h('h3', { class: 'p-head' }, `${up(o.issue)} is now the ${CW.party(o.now)}s’ issue`),
         h('p', { class: 'cw-p', style: 'margin:2px 0 0' }, `The voters now trust the ${CW.party(o.now)}s more on ${o.issue}; until this year it was the ${CW.party(o.was)}s’.`)));
-      if ((m.lines || []).length) for (const l of m.lines) box.appendChild(h('p', { class: 'cw-p p-clip', 'data-linechange': '' }, `The President changes his ${l.family}: from “${l.was}” to “${l.stance}”${l.adapting ? ', after conditions changed' : ', with nothing new to point to'}.`));
+      for (const l of (m.line_changes || []).filter((l) => l && l.family && l.was && l.stance)) box.appendChild(h('p', { class: 'cw-p p-clip', 'data-linechange': '' }, `The President changes his ${l.family}: from “${l.was}” to “${l.stance}”${l.adapting ? ', after conditions changed' : ', with nothing new to point to'}.`));
       if ((m.rungs || []).length) box.appendChild(h('div', { 'data-part': 'stand' }, h('h2', { class: 'cw-h2' }, 'Where they stand'), m.rungs.map((r) => h('p', { class: 'cw-p p-clip' }, `${r.side} ${r.does} (it ${CW.word('rungs', r.was)} a year ago).`))));
       if ((m.moods || []).length) box.appendChild(h('p', { class: 'cw-note', 'data-part': 'moods' }, m.moods.map((x) => `${x.side}: ${x.word}.`).join(' ')));
       const dm = V5.demAt ? V5.demAt(y - 1) : null;   // (48 c, v1.75): each year he is loose, a story on his hearings
@@ -325,7 +325,7 @@
     if (!p.stories.length && !p.takes.length && box.children.length < 2) box.appendChild(h('p', { class: 'cw-note' }, 'Nothing on this beat since the last issue.'));
     if (p.key === 'daily') {
       const nb = numbers(R, y); if (nb) box.appendChild(nb);
-      const tells = ctx.latest ? ((PLAY().req && PLAY().req.tells) || []) : [];
+      const tells = ctx.latest ? ((PLAY().req && PLAY().req.tells) || []).map((t) => String(t).trim()).filter((t) => t && t.length < 300 && t.indexOf('\n') < 0) : [];   // v1.77: never the term's designer summary (engine figures, covert lines), as the desk strip
       if (tells.length) box.appendChild(h('details', { 'data-part': 'desk' }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:8px 0' }, 'From the desk'), tells.map((t) => h('p', { class: 'cw-p', style: 'margin:4px 0' }, clean(t)))));
       if ((m.top || []).length) box.appendChild(h('p', { class: 'cw-note', 'data-part': 'mind' }, `On the country’s mind: ${m.top.join(', ')}.`));
       const reads = (((V5.book || {}).legacy || {}).reads || []).filter((r) => r.year === y - 1);
