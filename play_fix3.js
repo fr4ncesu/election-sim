@@ -170,7 +170,8 @@
       return h('div', { class: 'cw-box', 'data-ticket': p }, h('div', { class: 's-dos' }, h('span', { class: 'cw-btnm ' + p, 'aria-hidden': 'true' }, CW.initials(x.name || '')),
         h('div', {}, h('p', { class: 'cw-label', style: 'margin:0' }, `The ${CW.party(p)} ticket`), h('p', { style: 'margin:2px 0' }, h('b', {}, full(x.name))),
           h('p', { class: 'cw-note', style: 'margin:0' }, [x.wing, x.state ? 'of ' + x.state : null, x.background].filter(Boolean).join(' · ')),
-          x.vp ? h('p', { style: 'margin:2px 0 0' }, `Running mate: ${x.vp}${x.vp_state ? ` of ${x.vp_state}` : ''}`) : null)));
+          x.vp ? h('p', { style: 'margin:2px 0 0' }, `Running mate: ${x.vp}${x.vp_state ? ` of ${x.vp_state}` : ''}`) : null,
+          x.vp_first ? h('p', { class: 'cw-note', style: 'margin:0', 'data-vp-replaced': '' }, `Named${x.vp_week ? ` in week ${x.vp_week}` : ' in the campaign'}, after ${x.vp_first} left the ticket.`) : null)));   // v1.83
     };
     const issuesOf = (p) => ((n.issues || {})[p] || []).map((i) => ISS()[i] || i);
     const weeks = c.weeks || [];

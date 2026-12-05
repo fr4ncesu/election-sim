@@ -65,7 +65,7 @@
     if (req.screen) DATA.runs.live = req.screen;
     const R = DATA.runs.live;
     if (R && req.i !== undefined) {
-      P.pl[req.i] = { ctx: req.ctx, extra: req.extra, suggested: req.suggested, options: req.options, title: req.title, kind: req.kind, inaug: req.inaug };   // v1.74 (55 m): the incoming term's question
+      P.pl[req.i] = { ctx: req.ctx, extra: req.extra, suggested: req.suggested, options: req.options, title: req.title, kind: req.kind, inaug: req.inaug, fork: req.fork };   // v1.83: the fork (the card spine reads it)   // v1.74 (55 m): the incoming term's question
       for (const [k, v] of Object.entries(P.pl)) if (R.requests[k]) R.requests[k].pl = v;
     }
     S.live = { i: req.i === undefined ? -1 : req.i, answer, sign: (sel) => answer(signValue(req, sel)) };
@@ -77,6 +77,7 @@
     paintBar();
     if (P.onrequest) P.onrequest(req);
     if (CW.v175) CW.v175.request(req);   // v1.75: the record book (people, the war room, legacy) and the versions' answer
+    if (CW.story85) CW.story85.request(req);   // v1.85 (ST11): the story so far, once, on a loaded game
     showCurrent();
   }
   /* v1.72: a milestone's paper first, each with Continue; the question opens only after the last */
@@ -99,6 +100,7 @@
     if (!R || req.i === undefined) { pregamePaper(req); return; }
     const r = R.requests[req.i];
     S.show({ run: 'live', y: r.year, s: S.screenFor(r), i: req.i });
+    if (CW.story85) CW.story85.after();   // v1.85 (ST11)
     window.scrollTo(0, 0);
   }
   function answer(v) {
@@ -213,7 +215,8 @@
             h('label', { class: 'cw-opt cw-switch' }, h('input', { type: 'checkbox', role: 'switch', 'aria-checked': 'false', onchange: (e) => { f.names = e.target.checked; e.target.setAttribute('aria-checked', String(f.names)); namesState.textContent = f.names ? NAMES_ON : NAMES_OFF; } }),
               h('span', { class: 'lab' }, h('b', {}, 'Name the nominees'), namesState)))),
         sec(choice('p-view', Object.assign([['period', 'The period’s view', 'polls and estimates with their error, insiders’ judgments as words'], ['exact', 'Exact numbers (sandbox)', 'every estimate at its true value']], { legend: 'What you see' }), f.view, (v) => { f.view = v; }),
-          h('p', { class: 'cw-note' }, 'Text size: the A buttons in the bar above.')),
+          h('p', { class: 'cw-note' }, 'Text size: the A buttons in the bar above.'),
+          h('p', { class: 'cw-note', style: 'margin:4px 0 0', 'data-howlose85': '' }, h('b', {}, 'Losing isn’t the end: '), 'a beaten party wins back seats, changes its leaders, settles its scores or builds for the long game.')),   // v1.85 (ST2): beside the panel, which is at its height at 1280 × 800
         h('aside', { class: 'p-start-how', 'aria-label': 'How the game works' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'How the game works'),
           h('ul', { class: 'cw-p' },
             h('li', {}, h('b', {}, 'You are the kingmaker. '), 'There is no player character: you decide for the President and back candidates in the party you follow.'),
@@ -240,7 +243,7 @@
   /* v1.75 (Fix3 §7 item 1): every save carries the build it was made on; a save from before v1.74 (no stamp: v1.73 and
      earlier saved none) is converted in the Worker first (the one-bill questions v1.74 added answered "push it", as the
      older build did, its "push neither" answers kept as they were), and the loader says so plainly */
-  const BUILD = P.BUILD = 'v1.77';
+  const BUILD = P.BUILD = 'v1.86';   // v1.83: was left at v1.77 since that build; v1.86 the lived-world build
   const olderBuild = (b) => { if (!b) return true; const v = String(b).replace(/^v/, '').split('-')[0].split('.').map(Number); return v[0] < 1 || (v[0] === 1 && v[1] < 74); };
   function loadNote(parts) {
     const box = $('p-loadnote');

@@ -109,6 +109,13 @@ self.onmessage = async (e) => {
       const bv = String(c.build || '').replace(/^v/, '').split('-')[0].split('.').map(Number);
       const pre77 = (c.answers || []).length && (!c.build || bv[0] < 1 || (bv[0] === 1 && bv[1] < 77));
       if (pre77 && !(c.legacy && c.legacy.r77 !== undefined)) cf.legacy = Object.assign({}, c.legacy || {}, { r77: c.answers.length });
+      // v1.78 (the identity build): a save made before v1.78 replays under v1.77's rules: no v1.78 question for its answers,
+      // and the engine's v1.78 pieces off for the whole game (play.game reads legacy.id78)
+      const pre78 = (c.answers || []).length && (!c.build || bv[0] < 1 || (bv[0] === 1 && bv[1] < 78));
+      if (pre78 && !(c.legacy && c.legacy.id78 !== undefined)) cf.legacy = Object.assign({}, cf.legacy || c.legacy || {}, { r78: c.answers.length, id78: 1 });
+      // v1.83 (page fix A, fault c): every later build's keys too (play.legacy_keys: id79 to nom82, and the program pick's),
+      // from the save's own stamp; the save's own keys win. Before v1.83 a save made before v1.79 replayed with those pieces on.
+      if ((c.answers || []).length) cf.legacy = Object.assign({}, JSON.parse(play.legacy_json(c.build || '', c.answers.length)), cf.legacy || c.legacy || {});
       if (c.hist_at !== undefined && c.hist_at !== null) cf.hist_at = c.hist_at;   // v1.75: a loaded game's first question carries its past files
       game = { preset: c.preset, seed: c.seed | 0, text: false, live: true, cfg: cf,
                answers: (c.answers || []).slice(), removals: (c.removals || []).slice(), hashes: [], resolve: null };

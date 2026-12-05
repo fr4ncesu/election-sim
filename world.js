@@ -42,7 +42,7 @@
       ['Line abroad', rd.cn && rd.cn.abroad ? word(rd.cn.abroad) : null],
       ['A verdict on a predecessor', rd.cn && rd.cn.verdict ? word(rd.cn.verdict) : null],
       ['Relations with Washington', tieWord ? `${tieWord}${(cn.tie_years || {})[String(cn.tie)] ? ', since ' + cn.tie_years[String(cn.tie)] : ''}` : 'no contact'],
-      ['Trade', cn.trade ? U('cn_trade', cn.trade) : null],
+      ['Trade with the United States', cn.trade ? U('cn_trade', cn.trade) + (cn.grain ? `; American grain sold, ${cn.grain}` : '') : null],   // v1.80 (ChinaTrade 6)
       ['Taiwan', cn.taiwan ? U('cn_taiwan', cn.taiwan) : null],
       ['The Taiwan Strait', cn.strait ? `a crisis in ${cn.strait}` : 'no crisis yet'],
     ]);

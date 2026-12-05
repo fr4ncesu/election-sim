@@ -497,7 +497,7 @@
       h('h2', { class: 'cw-h2' }, 'The world at that hour'),
       h('ul', { class: 'cw-p', 'data-part': 'world' }, h('li', {}, `Moscow’s arsenal: ${wd.arsenal >= 1 ? 'at parity or beyond' : wd.arsenal >= .5 ? 'large and growing' : 'smaller than Washington’s, but enough'}.`),
         h('li', {}, `The order of the day: the ${wd.order} order.`), (wd.theaters || []).length ? h('li', {}, `Open trouble spots: ${wd.theaters.map((t) => t.name).join(', ')}.`) : null),
-      h('p', { class: 'cw-note', 'data-part': 'end' }, 'The run ends here. What follows is how it went.'));
+      h('p', { class: 'cw-note', 'data-part': 'end' }, 'The war ends the story here. What follows is how the years before it went.'));
   };
   M.PAPERS.end = (R, m, sum) => h('article', { class: 'cw cw-doc', 'data-screen': 'milestone', 'data-milestone': 'end', 'aria-label': 'The end of the run' },
     S.mast(R, m.year, 'Situation'), h('p', { class: 'cw-label', style: 'margin:0' }, `The end of the run · ${m.year}`),
@@ -699,7 +699,7 @@
       const vp = vpq ? (vpq.vp.shortlist.concat(vpq.vp.bench || [])).find((x) => x.fid === vpq.answer) : null;
       add({ id, year: q.year, kind: 'convention', title: `The ${q.year} ${CW.nm('parties', c.party)} convention`, links: [`el-${q.year}`], req: q.i, reformed: !!c.reformed,
         fields: [['The field', (c.candidates || []).map((x) => x.name).join(', ')], ['How it was decided', c.reformed ? 'in the primaries and caucuses' : `${c.ballots || 1} ballot${(c.ballots || 1) > 1 ? 's' : ''}, by the brokers`],
-          ['The nominee', nom ? `${nom.name} (${CW.nm('wings', nom.wing)})` : '–'], ['The running mate', vp ? vp.name : 'chosen by the convention'],
+          ['The nominee', nom ? `${nom.name} (${CW.nm('wings', nom.wing)})` : '–'], ['The running mate', (vp ? vp.name : 'chosen by the convention') + (((((R.nights || {})[String(q.year)] || {}).tickets || {})[c.party] || {}).vp_first ? `; replaced on the ticket during the campaign by ${R.nights[String(q.year)].tickets[c.party].vp}` : '')],   // v1.83: the first choice kept, marked replaced
           ['The deals', ((c.events || []).filter((e) => /release|exchange|withdraw/.test(e.kind || '')).map((e) => clean(e.text)).join(' ')) || 'none recorded']] });
     }
     const W = V.warAt(y);
@@ -719,7 +719,10 @@
               ['Since', [st.repealed ? `no longer in force: ${st.repealed}` : 'in force', st.amended, st.force].filter(Boolean).join('; ')]] : []), go: { s: 'congress', y: e[0] } });
       } else if (e[1] === 'order_installed' || e[1] === 'order_crisis') {
         add({ id: `order-${e[0]}-${e[1]}`, year: e[0], kind: e[1] === 'order_installed' ? 'order founded' : 'order in crisis', title: clean(e[4]).split(':')[0], links: [pid(presAt(e[0]))],
-          fields: [['What happened', clean(e[4])], ['President', presAt(e[0]) || '–']] });
+          fields: [['What happened', clean(e[4])], ['President', presAt(e[0]) || '–']].concat(((pk) => (e[1] === 'order_installed' && pk && pk.length > 3
+            ? [['The program chosen', `${String(pk[3]).toLowerCase()}, over ${pk[1].filter((k) => k !== pk[3]).map((k) => String(k).toLowerCase()).join(' and ')} (your pick in ${pk[0]}${pk[2] === pk[3] ? ', as the President leaned' : ''})`]] : []))(
+            (R.picks || []).filter((x) => x[0] < e[0] && x[0] >= e[0] - 3 && x.length > 3 && String(x[3]).toLowerCase() === String(((e[4] || '').match(/(\w[\w-]*) order/i) || [])[1] || '').toLowerCase()).pop()
+            || (R.picks || []).filter((x) => x[0] < e[0] && x[0] >= e[0] - 3 && x.length > 3).pop())) });   // v1.83: the pick and its rival
       }
     }
     for (const [i, c] of (R.cbills || []).entries()) {

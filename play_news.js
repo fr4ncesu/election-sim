@@ -215,7 +215,18 @@
     note: 'succession',
     new_administration_attempts_resolution: 'program',   // v1.76 (Labor_Run_Notes §9): the program and its verdict
     attempt_fails_restore_profits: 'verdict',
+    attempt_on_president: 'attempt',   // v1.78 (M2)
+    two_term_amendment_ratified: 'am22',   // v1.78 (PrimPlay 50)
   };
+  /* v1.78 (the identity build, part 1): the failed attempt and the two-term amendment */
+  SP.attempt = { why: 'For a few minutes the country did not know whether it still had a President. Congress passes a resolution of thanks; the Secret Service doubles his guard.',
+    next: [['The country may rally to him for a while: the next polls will tell.', 'coldwar/identity.py:attempt']],
+    wins: 'the President, for the moment', loses: 'no organized interest',
+    record: 'In the record, attempts on Presidents (1950, twice in 1975, 1981) rallied the country once and not the other times.' };
+  SP.am22 = { why: 'No man may now be elected President more than twice. Its backers call it a guard against one-man rule; its opponents call it a punishment aimed at a dead President’s party.',
+    next: [['From now on a man elected twice cannot run again, and one who served more than two years of another’s term can be elected only once.', 'coldwar/identity.py:term_ok']],
+    wins: 'the conservatives who sent it to the states', loses: 'the New Deal’s loyalists',
+    record: 'In the record, the Twenty-second Amendment was ratified in 1951.' };
   /* v1.76 (Labor_Run_Notes §9): the new administration's program at the inauguration, and the verdict on it */
   SP.program = { why: 'The order’s crisis is the question of the day: profits are down, prices are up, and the old bargain no longer holds. Whoever’s program wins will set the terms for a generation.',
     next: [['The verdict comes in about two years: whether profits recover under the program.', 'coldwar/orders.py:test'],
