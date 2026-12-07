@@ -48,7 +48,11 @@
       const w = String(n.result[n.result.winner] || '').replace(/\s*\(.*$/, '');
       const fq = R.requests.find((q) => q.year === y && (q.sit || q.sitting));
       const first = fq ? fq.sit || fq.sitting : null;
-      if (first && w && w !== first.name) { elect = w; if (pres && pres.name === w) { pres = first; term = first.term || term; } }
+      /* v1.91: a successor who took the oath earlier in the election year (sitting at its conventions, which come before
+         the count) and then won is the President, not the President-elect (play_check labor1 on v1.91's path: Ashby
+         succeeded in 1960, Sandberg in 1964 before the conventions, and the masthead named Sandberg "President-elect") */
+      const seated = R.requests.some((q) => q.year === y && (q.kind === 'convention' || q.kind === 'vp') && ((q.sit || q.sitting) || {}).name === w);
+      if (first && w && w !== first.name && !seated) { elect = w; if (pres && pres.name === w) { pres = first; term = first.term || term; } }
     }
     return { year: y, president: pres, term, elect };
   };

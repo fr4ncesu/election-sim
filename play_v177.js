@@ -70,6 +70,9 @@
 
   /* ---------------------------------------------------------------- the dossier card: a short opening view (R9) */
   const stampOf = (d, o) => (o.vet === false ? null : d.vetted === 'problem found' ? 'PROBLEM FOUND' : d.vetted === 'vetted' ? 'VETTED' : o.unvetted ? 'UNVETTED' : null);
+  // v1.97 (the light page set's v1.74 check on a new history): the bio's sentences that name a year after the dossier's own
+  // year (a past paper's President seen in a later catch-up) are left out, so a past paper never reads ahead
+  const bioAsOf = (b, y) => String(b || '').split(/(?<=\.)\s+/).filter((t) => !((t.match(/\b19[4-9]\d\b/g) || []).some((x) => +x > y))).join(' ');
   const firstSentences = (t, n) => { const s = clean(t).split(/(?<=\.)\s+(?=[A-Z])/); return [s.slice(0, n).join(' '), s.slice(n).join(' ')]; };
   const fold = (title, part, kids) => h('details', { class: 's-fold p-dfold', 'data-dfold': part }, h('summary', { class: 'cw-label', style: 'cursor:pointer;padding:6px 0' }, title), kids);
   const recLine = (yy, t) => (t === 'went to the Senate' && yy % 2 ? 'was appointed to fill a vacancy in the Senate' : clean(t));   // §22 (text)
@@ -83,7 +86,7 @@
     const leg = V5.legacyOf ? V5.legacyOf(d.name) : null;
     const st = stampOf(d, o);
     const vs = o.role === 'Running mate' ? d.vs : null;
-    const [bio2, bioRest] = firstSentences(d.bio || '', 2);
+    const [bio2, bioRest] = firstSentences(bioAsOf(d.bio, y), 2);   // v1.97: a dossier on a past paper reads his bio as of that year (no later year)
     const who = [d.office && d.office !== role ? d.office : null, [party, d.wing_word ? clean(d.wing_word) : null].filter(Boolean).join(', '),
       d.home ? CW.nm('states', d.home) : null, d.age ? `age ${d.age}` : null].filter(Boolean).join(' · ');
     const more = [['Background', d.background && d.background !== d.office ? d.background : null], ['Came to office', d.came ? d.came.line : null],

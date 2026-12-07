@@ -189,7 +189,7 @@
 
   /* ------------------------------------------------------------------ the start panel */
   function startPanel() {
-    const f = { preset: 'historical', seed: 1 + Math.floor(Math.random() * 999), contingency: 1, follow: 'D', names: false, view: 'period' };
+    const f = { preset: 'historical', seed: 1 + Math.floor(Math.random() * 999), contingency: 1, follow: 'D', names: false, view: 'period', role: 'champion' };
     const lab = (t, el) => h('label', { style: 'display:grid;gap:4px;margin:10px 0' }, h('span', { class: 'cw-label' }, t), el);
     const inputStyle = 'min-height:44px;font:inherit;border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:4px 8px;max-width:100%';
     const choice = (name, items, cur, set) => h('fieldset', { class: 'cw-ledger' }, h('legend', { class: 'cw-label' }, items.legend),
@@ -204,28 +204,31 @@
     const doc = h('article', { class: 'cw cw-doc p-start', 'data-screen': 'start', 'aria-label': 'A new game' },
       h('div', { class: 'p-start-band' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'Cold War elections, 1948 to 1992'),
         h('h1', { class: 'cw-h1' }, 'A new game'),
-        h('p', { class: 'cw-p' }, 'You are a kingmaker, not a candidate: you answer the President’s questions, back candidates at conventions and set standing orders. Every candidate is fictional. The game runs from 1948 to 1992.')),
+        h('p', { class: 'cw-p' }, 'You play your party’s champion: its President in office, its contender at nomination time. You set his program and answer his questions. Every candidate is fictional. The game runs from 1948 to 1992.')),
       h('div', { class: 'p-start-grid' },
         sec(lab('Where the game starts', h('select', { style: inputStyle, onchange: (e) => { f.preset = e.target.value; } }, PRESETS.map(([v, t]) => h('option', { value: v }, t)))),
           lab('Game number (the same number plays the same game)', h('input', { type: 'number', min: 1, value: f.seed, style: inputStyle, oninput: (e) => { f.seed = Math.max(1, +e.target.value || 1); } })),
-          choice('p-chance', Object.assign(CHANCE.map(([v, t, small]) => [v, t, small]), { legend: 'Chance: how much luck moves events' }), f.contingency, (v) => { f.contingency = v; })),
+          choice('p-chance', Object.assign(CHANCE.map(([v, t, small]) => [v, t, small]), { legend: 'Chance: how much luck decides close contests' }), f.contingency, (v) => { f.contingency = v; })),
         sec(choice('p-follow', Object.assign([['D', 'Follow the Democrats', 'their conventions, running mates and party reform come to you'], ['R', 'Follow the Republicans', 'theirs come to you'],
           ['both', 'Follow both parties', 'about twice the nominating papers']], { legend: 'Follow one party' }), f.follow, (v) => { f.follow = v; }),
           h('fieldset', { class: 'cw-ledger' }, h('legend', { class: 'cw-label' }, 'Names'),
             h('label', { class: 'cw-opt cw-switch' }, h('input', { type: 'checkbox', role: 'switch', 'aria-checked': 'false', onchange: (e) => { f.names = e.target.checked; e.target.setAttribute('aria-checked', String(f.names)); namesState.textContent = f.names ? NAMES_ON : NAMES_OFF; } }),
               h('span', { class: 'lab' }, h('b', {}, 'Name the nominees'), namesState)))),
         sec(choice('p-view', Object.assign([['period', 'The period’s view', 'polls and estimates with their error, insiders’ judgments as words'], ['exact', 'Exact numbers (sandbox)', 'every estimate at its true value']], { legend: 'What you see' }), f.view, (v) => { f.view = v; }),
+          h('fieldset', { class: 'cw-ledger', 'data-role92': '' }, h('legend', { class: 'cw-label' }, 'Your part'),   // v1.92 (PC1): the champion by default; the kingmaker stays
+            h('label', { class: 'cw-opt cw-switch' }, h('input', { type: 'checkbox', role: 'switch', 'aria-checked': 'false', onchange: (e) => { f.role = e.target.checked ? 'kingmaker' : 'champion'; e.target.setAttribute('aria-checked', String(e.target.checked)); } }),
+              h('span', { class: 'lab' }, h('b', {}, 'Play as the kingmaker'), h('small', {}, 'no man of your own')))),
           h('p', { class: 'cw-note' }, 'Text size: the A buttons in the bar above.'),
           h('p', { class: 'cw-note', style: 'margin:4px 0 0', 'data-howlose85': '' }, h('b', {}, 'Losing isn’t the end: '), 'a beaten party wins back seats, changes its leaders, settles its scores or builds for the long game.')),   // v1.85 (ST2): beside the panel, which is at its height at 1280 × 800
         h('aside', { class: 'p-start-how', 'aria-label': 'How the game works' }, h('p', { class: 'cw-label', style: 'margin:0' }, 'How the game works'),
           h('ul', { class: 'cw-p' },
-            h('li', {}, h('b', {}, 'You are the kingmaker. '), 'There is no player character: you decide for the President and back candidates in the party you follow.'),
+            h('li', {}, h('b', {}, 'You are your party’s champion. '), 'In office you set your President’s program; his circle sits at the table. The other party’s President decides for himself. The kingmaker answers every card.'),
             h('li', {}, h('b', {}, 'On the desk '), '(the left rail): the question in front of you, this year’s papers, and what is coming.'),
             h('li', {}, h('b', {}, 'The paper '), '(the centre): each year opens with the morning paper; big moments get a page of their own.'),
             h('li', {}, h('b', {}, 'At a glance '), '(the right rail): approval, the economy, Congress, the world, the sides close to acting.'),
             h('li', {}, h('b', {}, 'Standing orders: '), 'a line you set once for a kind of decision; your staff answers by it and asks again only when conditions change.')))),
       h('div', { class: 'p-start-foot' },
-        foot('', h('button', { type: 'button', class: 'cw-btn', 'data-needs': 'engine', disabled: !P.info, onclick: () => begin({ preset: f.preset, seed: f.seed, contingency: f.contingency, settings: { follow: f.follow, names: f.names, view: f.view } }) }, 'Start the game')),
+        foot('', h('button', { type: 'button', class: 'cw-btn', 'data-needs': 'engine', disabled: !P.info, onclick: () => begin({ preset: f.preset, seed: f.seed, contingency: f.contingency, settings: { follow: f.follow, names: f.names, view: f.view, role: f.role } }) }, 'Start the game')),
         h('details', { class: 'p-start-load' }, h('summary', { class: 'cw-btn ghost', style: 'display:inline-flex;align-items:center;cursor:pointer' }, 'Load a saved game'),
           h('textarea', { id: 'p-loadtext', rows: 4, style: 'width:100%;box-sizing:border-box;font:13px/1.3 monospace;margin-top:8px', placeholder: 'Paste a saved game here, or open its file below.' }),
           h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'A saved game’s file', onchange: async (e) => { const fl = e.target.files[0]; if (fl) $('p-loadtext').value = await fl.text(); } }),
@@ -243,7 +246,7 @@
   /* v1.75 (Fix3 §7 item 1): every save carries the build it was made on; a save from before v1.74 (no stamp: v1.73 and
      earlier saved none) is converted in the Worker first (the one-bill questions v1.74 added answered "push it", as the
      older build did, its "push neither" answers kept as they were), and the loader says so plainly */
-  const BUILD = P.BUILD = 'v1.86';   // v1.83: was left at v1.77 since that build; v1.86 the lived-world build
+  const BUILD = P.BUILD = 'v1.97-b';   // v1.97-b F3 on and the signer's credit at the campaign (batch; legacy key f397); v1.97 the war step (batch; legacy key ws97); v1.96-b Statecraft build 1c-ii part 2 (legacy key pg96b; written as v1.81-b was); v1.96 Statecraft build 1c-ii (legacy key pg96); v1.95 Statecraft build 1c-iii-b (legacy key sh95); v1.94 Statecraft build 1c-iii-a (legacy key br94); v1.93 Statecraft build 1c-i (legacy key sc93); v1.92 Statecraft build 1b (legacy key sc92); v1.83: was left at v1.77 since that build; v1.86 the lived-world build; v1.87 the China build; v1.88 the board build (legacy key b88); v1.89 MW.1a (legacy key mw89); v1.90 MW.1b (legacy key co90); v1.91 Statecraft build 1a (legacy key sc91)
   const olderBuild = (b) => { if (!b) return true; const v = String(b).replace(/^v/, '').split('-')[0].split('.').map(Number); return v[0] < 1 || (v[0] === 1 && v[1] < 74); };
   function loadNote(parts) {
     const box = $('p-loadnote');

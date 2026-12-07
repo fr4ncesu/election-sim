@@ -383,7 +383,7 @@
       cell('Tension', v.words.tension + (pv.words && pv.words.tension !== v.words.tension ? ` (was ${pv.words.tension})` : '')),
       cell('The order', v.words.order), cell('Capital’s mood', v.words.capital));
   }
-  const SKIP = new Set(['note', 'tripwire', 'standing_applied']);
+  const SKIP = new Set(['note', 'tripwire', 'standing_applied', 'program_applied']);   // v1.92: the program's own resolutions too
   M.PAPERS.paper = (R, m) => {
     const y = m.year;
     (PLAY().papers = PLAY().papers || {})[y] = m;

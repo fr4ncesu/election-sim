@@ -92,6 +92,7 @@
 
   /* ---------------------------------------------------------------- the shared dossier card (12, 14) */
   const stampOf = (d, o) => (o.vet === false ? null : d.vetted === 'problem found' ? 'PROBLEM FOUND' : d.vetted === 'vetted' ? 'VETTED' : o.unvetted ? 'UNVETTED' : null);
+  const bioAsOf = (b, y) => String(b || '').split(/(?<=\.)\s+/).filter((t) => !((t.match(/\b19[4-9]\d\b/g) || []).some((x) => +x > y))).join(' ');   // v1.97: as of the dossier's year
   V.card = (d, o) => {
     o = o || {};
     if (!d) return h('div', { class: 'cw-box' }, h('p', { class: 'cw-note' }, 'No dossier on file.'));
@@ -123,7 +124,7 @@
       h('div', { class: 's-dos' }, h('span', { class: 'cw-btnm big ' + (CW.partyLetter ? CW.partyLetter(d.party) : d.party || ''), 'aria-hidden': 'true' }, CW.initials(d.name)),
         h('div', { style: 'flex:1 1 auto' }, h('h2', { class: 'cw-h2' }, `${d.name}${d.party ? ` (${d.party})` : ''}`),
           (o.lines || d.lines || []).map((l) => h('p', { class: 'cw-note', style: 'margin:2px 0 0' }, l)),
-          d.bio ? h('p', { class: 'cw-p p-bio', 'data-bio': String((d.bio_from || []).length), style: 'margin:4px 0 0' }, clean(d.bio)) : null,
+          d.bio && bioAsOf(d.bio, y) ? h('p', { class: 'cw-p p-bio', 'data-bio': String((d.bio_from || []).length), style: 'margin:4px 0 0' }, clean(bioAsOf(d.bio, y))) : null,
           h('dl', {}, rows.filter(([, v]) => v).map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])))),
       vs ? h('div', { class: 'p-dos-vs', 'data-vs': '' }, h('p', { class: 'cw-label', style: 'margin:8px 0 2px' }, `Beside ${vs.name}, the nominee`),
         h('ul', { class: 'cw-p', style: 'margin:0;padding-left:1.1em' },

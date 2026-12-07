@@ -130,8 +130,11 @@
       const E = alm0(R, y);
       if (R.id !== 'live') return E;
       for (const [i, x] of secAt(R, y).entries()) {
-        E.push({ id: `secret-${x.year}-${i}`, year: x.year, kind: 'classified', title: `${x.exposed ? `Exposed ${x.exposed}` : 'Classified'}: ${CW.clean(x.line).slice(0, 80)}`,
-          links: [], fields: [['The record', CW.clean(x.line)], ['Its stamp', x.exposed ? `out in the open since ${x.exposed}` : 'still secret: none of this is public']] });
+        /* v1.92: a standing line's re-ask whose new line is covert action reads "The line is now …", a clause clean()
+           drops as machinery, which left the entry empty (labor seed 1 through the page on v1.92's path): said plainly */
+        const line = CW.clean(x.line) || CW.clean(String(x.line || '').replace(/\bThe line is now\b/i, 'The new line:')) || String(x.line || '');
+        E.push({ id: `secret-${x.year}-${i}`, year: x.year, kind: 'classified', title: `${x.exposed ? `Exposed ${x.exposed}` : 'Classified'}: ${line.slice(0, 80)}`,
+          links: [], fields: [['The record', line], ['Its stamp', x.exposed ? `out in the open since ${x.exposed}` : 'still secret: none of this is public']] });
       }
       return E;
     };

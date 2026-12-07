@@ -41,7 +41,25 @@
   }
   const done0 = V5.done;
   if (V5.done) V5.done = (s) => { done0(s); const be = s.book_end || {}; for (const [k, v] of Object.entries(be.lead_hist || {})) V.leaders[k] = v; if (be.leaders) V.leaders[String(be.leaders.year)] = be.leaders; };
-  V.leadersAt = (y) => { const ks = Object.keys(V.leaders).map(Number).filter((k) => k <= y).sort((a, b) => a - b); return ks.length ? V.leaders[String(ks[ks.length - 1])] : null; };
+  V.leadersAt0 = (y) => { const ks = Object.keys(V.leaders).map(Number).filter((k) => k <= y).sort((a, b) => a - b); return ks.length ? V.leaders[String(ks[ks.length - 1])] : null; };
+  /* v1.97 (the light page set's v1.76 check): a leader whose whole time fell between two of the player's questions is read,
+     for his own years, from a later year's list of past leaders, so each name changes at its own event */
+  V.leadersAt = (y) => {
+    const L = V.leadersAt0(y);
+    if (!L) return L;
+    let out = L;
+    for (const k of Object.keys(V.leaders).map(Number).filter((k) => k > y).sort((a, b) => a - b))
+      for (const [c, p] of Object.entries(V.leaders[String(k)].powers || {}))
+        for (const hh of (p && p.hist) || []) {
+          const cur = (out.powers || {})[c];
+          if (cur && hh.since != null && hh.since <= y && hh.until > y && hh.since > (cur.since == null ? -1 : cur.since)) {
+            if (out === L) out = Object.assign({}, L, { powers: Object.assign({}, L.powers) });
+            out.powers[c] = Object.assign({}, cur, { name: hh.name, title: hh.title || cur.title, since: hh.since, how: p.how, line: null,
+              hist: (p.hist || []).filter((x) => x.until != null && x.until <= hh.since) });
+          }
+        }
+    return out;
+  };
 
   /* ---------------------------------------------------------------- 3: the sized, tinted arrows (§15) */
   /* per-gauge cuts for a small, large and exceptional move, from the 1948–92 record's year-on-year spreads (Gallup's
